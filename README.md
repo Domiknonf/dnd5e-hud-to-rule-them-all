@@ -67,8 +67,9 @@ Also most of the other ones just simply don't suit my parties needs, so I'm maki
 - **Three enforcement levels.** Track silently, warn, or block the usage outright.
 - **Targets from the activity itself.** A click reads what the activity is aimed at —
   *Self*, *1 creature within 60 ft*, *up to three creatures*, an area — and acts on it:
-  self effects target your own token, single and multi targets get a picker with what
-  is in range, areas target whatever the placed template covers. See
+  self effects target your own token, single and multi targets are aimed by clicking
+  tokens on the map (anything that may not be picked is refused, with the reason), areas
+  target whatever the placed template covers. See
   [How a click picks its targets](#how-a-click-picks-its-targets).
 - **Extra Attack.** Several attacks share one action instead of each burning their own,
   with the attacks left in the current action shown on the slot. The Dragonborn's Breath
@@ -164,9 +165,8 @@ enforcement* is on.
 
 **Content filters** — hide unequipped gear, hide unprepared spells.
 
-**Targeting** (per user) — when the target picker opens: *Always* (current targets
-preselected), *Only when the current targets don't fit*, or *Off*, which leaves your
-targets entirely alone.
+**Targeting** (per user) — when you aim on the map: *Always*, *Only when the current
+targets don't fit*, or *Off*, which leaves your targets entirely alone.
 
 **Table automations** — Fungal Infestation and Dark One's Blessing, each on its own
 switch; see [Table automations](#table-automations).
@@ -263,14 +263,14 @@ activity is being used, so the bar settles them first, from the activity's own
 | --- | --- |
 | Target *Self* (Second Wind, Action Surge, Rage, Shield, Detect Magic) | Targets your own token, no question asked. |
 | No target, range *Self*, and nothing that deals damage (Mirror Image, Blur) | Same — it can only be about you. |
-| *N creatures / allies / enemies / objects* (Fire Bolt, Healing Word, Bless, Hold Person, Magic Missile) | Picker, starting empty — targets left over from the last spell are cleared, never preselected — nearest first, with what is out of range below a divider. Allies and enemies are told apart by token disposition. At *N* the remaining rows lock; with one target, clicking another row moves the choice, and a double-click confirms. |
-| *Any number of creatures* (Beacon of Hope) | Picker without a limit. |
-| A weapon or spell attack with no stated target (every weapon, Scorching Ray) | Picker for one target. You are not on your own attack's list. |
-| *Touch* (Cure Wounds, Protection from Evil and Good, Shocking Grasp) | Picker; a touch heal or buff starts on you. Anyone beyond 5 ft is listed under *Beyond touch* rather than hidden, since reach and size stretch it. |
-| No target entered, but a buff or heal with an effect at touch or range — homebrew, imports, older items | Picker for one creature all the same: a blank *Target* field must not mean "nobody". More is set in the ability's targeting override. |
-| No target entered, a save or damage roll at range (Acid Arrow's lingering acid, a poisoned blade's save) | Picker for one, the creature you just targeted preselected. |
-| Range *Self* with a creature target — riders and handed-over items (Sneak Attack, Stunning Strike, Lay on Hands, a Potion of Healing) | Picker for one, no range limit, an attack rider keeps the creature you just attacked; a heal or potion starts on you. |
-| An area (Fireball, Burning Hands, Spirit Guardians, a breath weapon) | dnd5e places the template as usual; afterwards everything inside is targeted and the card's *Targeted* list is updated, so its damage and save buttons apply to them. A Cone, Line, Cube or Emanation that starts at you leaves you out (2024 rules); a Sphere at range does not. *Creatures of your choice* (Spirit Guardians) and areas that affect fewer creatures than they cover (Phantasmal Force) open the picker with the catch preselected. |
+| *N creatures / allies / enemies / objects* (Fire Bolt, Healing Word, Bless, Hold Person, Magic Missile) | Aim on the map, starting empty — targets left over from the last spell are cleared, never preselected. Allies and enemies are told apart by token disposition. At *N* a further token is refused; with one target, clicking another token moves the aim there. |
+| *Any number of creatures* (Beacon of Hope) | Aim without a limit. |
+| A weapon or spell attack with no stated target (every weapon, Scorching Ray) | Aim at one target. Your own token is refused. |
+| *Touch* (Cure Wounds, Protection from Evil and Good, Shocking Grasp) | Aim; a touch heal or buff starts on you. A creature beyond 5 ft can still be picked, with a hint, since reach and size stretch touch. |
+| No target entered, but a buff or heal with an effect at touch or range — homebrew, imports, older items | Aim at one creature all the same: a blank *Target* field must not mean "nobody". More is set in the ability's targeting override. |
+| No target entered, a save or damage roll at range (Acid Arrow's lingering acid, a poisoned blade's save) | Aim at one, the creature you just targeted preselected. |
+| Range *Self* with a creature target — riders and handed-over items (Sneak Attack, Stunning Strike, Lay on Hands, a Potion of Healing) | Aim at one, no range limit, an attack rider keeps the creature you just attacked; a heal or potion starts on you. |
+| An area (Fireball, Burning Hands, Spirit Guardians, a breath weapon) | dnd5e places the template as usual; afterwards everything inside is targeted and the card's *Targeted* list is updated, so its damage and save buttons apply to them. A Cone, Line, Cube or Emanation that starts at you leaves you out (2024 rules); a Sphere at range does not. *Creatures of your choice* (Spirit Guardians) and areas that affect fewer creatures than they cover (Phantasmal Force) let you aim among what the area caught, all of it preselected; anything outside is refused. |
 | A space or point, or nothing to aim at (Misty Step, Spiritual Weapon, a summon, Prestidigitation) | Nothing — your targets are left exactly as they are. |
 
 Spells whose target count grows with the slot (Bless, Hold Person, Magic Missile) let
@@ -279,7 +279,7 @@ afterwards in dnd5e's own dialog; if you then cast lower, the bar warns that you
 more creatures than that casting affects.
 
 The same happens for a cast started on the **character sheet**: dnd5e's hook cannot
-wait for a picker, so the bar stops that use, asks, and starts it again with the targets
+wait for the aiming, so the bar stops that use, aims, and starts it again with the targets
 settled. Macros and other modules' automation (anything without a click) are left alone.
 
 **Effects land on the targets.** dnd5e itself only puts an *Apply* button on the chat
@@ -293,16 +293,25 @@ caster does not own are written by the GM's client. Effects behind a saving thro
 attack roll keep the manual button. With Midi QoL, the bar applies them only while Midi's
 own *Auto apply item effects* is off (Midi's default) — otherwise Midi does it, once.
 
-**The canvas talks back.** While the picker is open, hovering a token lights its row (and
-hovering a row lights its token), and targeting on the canvas — `T`, shift-`T` to add —
-ticks or unticks the row. The limit holds: with one target the new one replaces the
-old, past the limit a further target is refused, and a token that is not on the list
-(an enemy for an allies-only spell) is untargeted again.
+**Aiming on the map.** There is no window to tick creatures in: you aim on the canvas
+itself. A label rides above the cursor — the ability, *2 / 3 targets selected*, who may be
+picked and the range (*(Creature – 60 ft range)*) — and the range is drawn around your
+token.
+
+- **Left-click a token** to target it; click it again to release it.
+- A token that may not be picked — an ally for an enemies-only ability, yourself for an
+  attack, out of range, outside the area, one more than the ability takes — is **refused
+  with a notification saying why**, and never becomes a target. Hovering it shows the
+  reason in the label before you click.
+- **Enter** or a **right-click** confirms (a right-*drag* still pans the map), **Escape**
+  cancels and puts your old targets back. Confirming with nothing selected uses the
+  ability without a target.
+- Targeting the usual way (`T`, shift-`T`, double right-click) is held to the same rules.
+- Clicking another ability on the bar while aiming cancels the first.
 
 **When the item gets it wrong — the targeting override.** Imported and homebrew items
 often have a missing or wrong *Target* or *Range* (a Healing Word without its target
 count reads as "any number of creatures"). Each ability can be corrected per character,
-from **Adjust** in the picker itself — which reopens the picker under the new rule — or
 from the crosshair on its tile in the gear dialog:
 
 | Field | Choices |
@@ -316,12 +325,11 @@ Every field left empty keeps what the item says, so setting just the number keep
 range and filter. *Back to automatic* removes the override. The tile's crosshair turns
 orange while one is set, and the tile's reset button clears it with the rest.
 
-*Cancel* in the picker aborts the use and puts your old targets back; *Without a target*
-uses it with none. **Shift-click** a slot to skip the picker once and use whatever is
+**Shift-click** a slot to skip aiming once and use whatever is
 targeted — the way to target on the canvas first. The *Only when the current targets
 don't fit* setting keeps fitting targets without asking, leftovers included.
 
-**With Midi QoL.** A click on the bar gets the picker exactly as without Midi: the
+**With Midi QoL.** A click on the bar aims exactly as without Midi: the
 targets are settled before the use starts, and Midi's workflow picks them up from there.
 Two things are left to Midi: the tokens inside a placed template (Midi's own template
 targeting), and a cast started on the character sheet — Midi rebuilds the use around its
@@ -417,11 +425,11 @@ server restart.
 part renders a single root element, that no `data-action` is wired to nothing, that the
 imports stay acyclic and that the i18n keys line up.
 
-`node tools/targeting-test.cjs` (needs Playwright with Chromium) drives the target picker
+`node tools/targeting-test.cjs` (needs Playwright with Chromium) drives aiming on the map
 end to end against stubbed Foundry and dnd5e: bar and sheet clicks, with and without Midi
 QoL, Protection from Evil and Good with and without target data, Bless after stale
-targets, Misty Step, shift-click, cancel, multi-activity items, every targeting
-override and the canvas-to-picker sync. Run it after any change to
+targets, Misty Step, shift-click, Enter / right-click / Escape, refused tokens and
+their reasons, multi-activity items, every targeting override and canvas targeting with `T`. Run it after any change to
 `scripts/targeting.mjs`, `scripts/targeting-config.mjs` or `scripts/effects.mjs`.
 
 Releases are cut by pushing a tag — the workflow stamps `module.json` and publishes the
