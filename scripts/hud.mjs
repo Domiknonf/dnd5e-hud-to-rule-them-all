@@ -30,7 +30,7 @@ function tooltipLabels() {
   const of = (key) => esc(game.i18n.localize(`${MODULE_ID}.tooltip.${key}`));
   return (ttLabels = {
     range: of("range"), target: of("target"), damage: of("damage"),
-    materials: of("materials"), uses: of("uses"), alsoIn: of("alsoIn"), middleClick: of("middleClick")
+    materials: of("materials"), uses: of("uses"), middleClick: of("middleClick")
   });
 }
 
@@ -46,10 +46,7 @@ function tooltipFor(entry, poolLabel) {
   const img = entry.img ? `<img src="${esc(entry.img)}" alt="">` : "";
   const spellLevel = entry.itemType === "spell" && entry.level != null
     ? game.i18n.localize(CONFIG.DND5E?.spellLevels?.[entry.level] ?? "") : "";
-  // The activity's own name leads the meta line on a split button: it is the one
-  // word that tells this half of the item from the other one, which otherwise shares
-  // its name and its art.
-  const meta = [entry.subtitle, poolLabel, spellLevel].filter(Boolean).map(esc).join(" &middot; ");
+  const meta = [poolLabel, spellLevel].filter(Boolean).map(esc).join(" &middot; ");
   const rows = [];
   const row = (key, value) => rows.push(
     `<div class="hudtra-tt-row"><dt>${labels[key]}</dt><dd>${esc(value)}</dd></div>`
@@ -59,8 +56,6 @@ function tooltipFor(entry, poolLabel) {
   if (entry.details?.damage) row("damage", entry.details.damage);
   if (entry.goldBadge) row("materials", entry.goldBadge.hint);
   if (entry.uses) row("uses", `${entry.uses.value}/${entry.uses.max}`);
-  // Answers "why is this on my bar twice" in the one place with room for it.
-  if (entry.otherPools?.length) row("alsoIn", entry.otherPools.join(", "));
   if (entry.attacksBadge) rows.push(`<div class="hudtra-tt-row"><dd class="hudtra-tt-attacks">${esc(entry.attacksBadge.hint)}</dd></div>`);
   return `<div class="hudtra-tt">`
     + `<header>${img}<div><span class="hudtra-tt-name">${esc(entry.name)}</span>`
@@ -691,9 +686,7 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
     const actor = this.subjectActor;
     const button = actor ? barButtons(collectActions(actor)).find(b => b.key === key) : null;
     if (!button) return;
-    // On a split button the activity's own name is the only thing telling it from the
-    // item's other half, so the question has to carry it - and only this half is hidden.
-    const name = button.subtitle ? `${button.name} (${button.subtitle})` : button.name;
+    const name = button.name;
     const ok = await DialogV2.confirm({
       window: { title: game.i18n.localize(`${MODULE_ID}.hide.title`) },
       content: `<p>${game.i18n.format(`${MODULE_ID}.hide.body`, {

@@ -178,16 +178,12 @@ export class HudConfig extends HandlebarsApplicationMixin(ApplicationV2) {
       zones.get(zone).push({
         key: row.key,
         name: row.name,
-        detail: row.detail,
         img: row.img,
         sort: row.sort,
         attack: row.attack,
         attacks: row.attacks,
         attackOverridden: row.attackOverridden,
         hidden: row.hidden,
-        // This item also has a button in another zone. Visible on purpose: without
-        // it, Divine Aid in two pools looks like two unrelated features.
-        split: row.split,
         // `sort` deliberately does NOT count: reordering one zone writes a position
         // onto every tile in it, and marking all of them would turn the whole zone
         // orange. The mark means "a rule was set", not "this was touched".
@@ -328,9 +324,7 @@ export class HudConfig extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /**
    * Resolve an Item dropped from the character sheet to one configurable entry.
-   * Rejects items belonging to somebody else, and items whose activities span several
-   * pools - there the item is not one entry, and silently moving all of its halves is
-   * exactly the behaviour the per-activity keys exist to prevent.
+   * Rejects items belonging to somebody else.
    */
   async #keyForItem(actor, uuid) {
     const item = await fromUuid(uuid).catch(() => null);
@@ -339,9 +333,7 @@ export class HudConfig extends HandlebarsApplicationMixin(ApplicationV2) {
       ui.notifications.warn(game.i18n.localize(`${MODULE_ID}.config.zones.foreignItem`));
       return null;
     }
-    // A split item has several buttons; any of them will do, because the drop then
-    // offers "move all of it" - which is what dragging the whole item off the sheet
-    // means anyway.
+    // One button per item, so the item key finds it.
     const rows = collectConfigurable(actor).filter(r => r.itemKey === entryKeyOf(item));
     return rows[0]?.key ?? null;
   }
@@ -378,30 +370,24 @@ export class HudConfig extends HandlebarsApplicationMixin(ApplicationV2) {
       return ui.notifications.warn(game.i18n.localize(`${MODULE_ID}.config.zones.notPassive`));
     }
 
-    const scope = await this.#askScope(row, zone, auto);
-    if (!scope) return;
+    if (!await this.#confirmDrop(row, zone, auto)) return;
 
     const config = getActorConfig(actor);
     const entries = foundry.utils.deepClone(config.entries ?? {});
     const hiding = zone === HIDDEN_ZONE;
 
-    if (scope === "whole") {
-      // One durable rule on the ITEM. Per-activity pool rules are cleared so they
-      // cannot outvote it (an activity rule beats an item rule by design), but their
-      // attack / hidden / sort settings survive - only the pool moves up a level.
-      for (const k of row.allKeys) {
-        if (!entries[k]) continue;
-        const rest = { ...entries[k] };
-        delete rest.pool;
-        delete rest.hidden;
-        entries[k] = rest;
-      }
-      entries[row.itemKey] = this.#poolRule(entries[row.itemKey], zone, auto, hiding);
-    } else {
-      // A button can cover several activities, so the rule goes on every one of
-      // them - otherwise the group would come apart the moment it moved.
-      for (const k of row.keys) entries[k] = this.#poolRule(entries[k], zone, auto, hiding);
+    // One durable rule on the ITEM, so it keeps working when the item gains an
+    // activity later. Per-activity pool rules are cleared so they cannot outvote it
+    // (an activity rule beats an item rule by design), but their attack / sort
+    // settings survive - only the pool moves up a level.
+    for (const k of row.allKeys) {
+      if (!entries[k]) continue;
+      const rest = { ...entries[k] };
+      delete rest.pool;
+      delete rest.hidden;
+      entries[k] = rest;
     }
+    entries[row.itemKey] = this.#poolRule(entries[row.itemKey], zone, auto, hiding);
 
     // Renumber so the entry sits where it was let go. Computed from the CURRENT
     // layout: the entry either was already in this zone (a reorder) or was not (an
@@ -444,39 +430,17 @@ export class HudConfig extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /**
-   * How much of the item this drop applies to: "whole", "group", or null to cancel.
-   *
-   * A split item is the interesting case and the reason this exists. dnd5e models
-   * "as a bonus action, cast one of these spells" as several `cast` activities, each
-   * reporting the CASTING TIME OF ITS SPELL rather than what the feature costs - so
-   * a Planetar's Divine Aid arrives as one Action button and one Bonus Action button
-   * although the sheet, correctly, lists it once as a Bonus Action. No heuristic
-   * settles that reliably, so the drop asks, and "move all of it" is the default
-   * because that is the answer nearly every time.
+   * Whether this drop goes ahead: true, or false to cancel. Asks only when the target
+   * disagrees with detection. Every drop moves the WHOLE item - there is one button
+   * per item, so there is no "only this half" left to offer.
    */
-  async #askScope(row, zone, auto) {
+  async #confirmDrop(row, zone, auto) {
     const esc = Handlebars.escapeExpression;
     const name = esc(row.name);
     const target = esc(game.i18n.localize(
       zone === HIDDEN_ZONE ? `${MODULE_ID}.config.zones.hidden` : `${MODULE_ID}.pool.${zone}`
     ));
     const mismatch = zone !== HIDDEN_ZONE && zone !== "passive" && auto && zone !== auto;
-
-    if (row.split) {
-      const choice = await DialogV2.wait({
-        window: { title: game.i18n.localize(`${MODULE_ID}.config.zones.splitTitle`) },
-        content: `<p>${game.i18n.format(`${MODULE_ID}.config.zones.splitBody`, { name, target })}</p>`,
-        buttons: [
-          { action: "whole", default: true, icon: "fa-solid fa-object-group",
-            label: game.i18n.format(`${MODULE_ID}.config.zones.moveWhole`, { name }) },
-          { action: "group", icon: "fa-solid fa-arrow-right",
-            label: game.i18n.localize(`${MODULE_ID}.config.zones.moveGroup`) }
-        ],
-        modal: true,
-        rejectClose: false
-      }).catch(() => null);
-      return choice ?? null;
-    }
 
     if (mismatch) {
       const ok = await DialogV2.confirm({
@@ -487,12 +451,9 @@ export class HudConfig extends HandlebarsApplicationMixin(ApplicationV2) {
         modal: true,
         rejectClose: false
       }).catch(() => false);
-      if (!ok) return null;
+      if (!ok) return false;
     }
-
-    // Not split: this button already covers the whole item, so the rule belongs on
-    // the item and keeps working when the item gains an activity later.
-    return "whole";
+    return true;
   }
 
   /** Apply a change to every config key one button covers. */
@@ -619,7 +580,7 @@ export class HudConfig extends HandlebarsApplicationMixin(ApplicationV2) {
     const key = target.closest(".hudtra-tile")?.dataset.key;
     const row = actor && collectConfigurable(actor).find(r => r.key === key);
     if (!row) return;
-    const [itemId, activityId] = String(row.keys[0] ?? "").split(":");
+    const [itemId, activityId] = String(row.firstKey ?? row.itemKey ?? "").split(":");
     const item = actor.items.get(itemId);
     const activity = item?.system.activities?.get(activityId) ?? item?.system.activities?.contents?.[0];
     if (!activity) return;
