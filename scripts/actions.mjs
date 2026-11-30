@@ -1,6 +1,6 @@
 import {
   MODULE_ID, RESOURCES, ACTIVATION_MAP, OUT_OF_COMBAT_ACTIVATIONS,
-  GENERIC_ACTIVITY_ICON, GENERIC_ACTIVITY_NAMES, ATTACK_SUBSTITUTE_NAMES, ACTION_GRANT_NAMES,
+  GENERIC_ACTIVITY_NAMES, ATTACK_SUBSTITUTE_NAMES, ACTION_GRANT_NAMES,
   ITEM_TYPE_SECTIONS, DEFAULT_SECTION
 } from "./const.mjs";
 import { entryConfig, entryRules, ruleFor, entryKey } from "./config.mjs";
@@ -440,15 +440,22 @@ function usesFor(activity, item) {
  * spell copies that the bar deliberately hides. Each was patched individually; the
  * class of bug only goes away by removing the second list.
  *
- * An entry is one BUTTON: an item plus the group of its activities that share a
- * pool. An item whose activities all agree is one entry; one that spans pools (a
- * Planetar's Divine Aid: some at-will, some as a bonus action) is one entry per
- * pool, which is exactly how the bar draws it.
+ * An entry is one BUTTON, and there is exactly ONE PER ITEM. An item whose
+ * activities disagree about what they cost (a weapon whose Midi save activity is
+ * "special" while the attack is an action, a Planetar's Divine Aid) used to come
+ * apart into one button per pool. That read as duplicates on an icon-only bar,
+ * confused players, and tore apart exactly the items whose second activity is only
+ * there for an automation to fire. The item now sits in ONE pool: the one its first
+ * pooled activity (sheet order) lands in, or the item-level rule if one is set.
+ *
+ * `activities` is what a click fires - the activities in that pool. The others stay
+ * on the item, usable from the sheet or by the automation that triggers them, and
+ * still book their own cost when used (costOfActivity is untouched).
  *
  * `pool` is the effective pool - configuration already applied - or null for
  * "nowhere", which is what an out-of-combat activation gets. `keys` lists every
- * config key a rule has to be written to for this button, since a grouped button
- * covers several activities.
+ * config key a rule has to be written to for this button: the item and ALL of its
+ * activities, so a hide or a position can never pull it apart again.
  */
 export function enumerateEntries(actor) {
   const entries = [];
@@ -465,12 +472,15 @@ export function enumerateEntries(actor) {
     const rule = ruleFor(rules, item, first);
     produced.add(item.id);
     return {
-      key: activities.length ? entryKey(item, first) : entryKey(item),
-      keys: activities.length ? activities.map(a => entryKey(item, a)) : [entryKey(item)],
+      key: entryKey(item),
+      keys: [entryKey(item), ...allActivities.map(a => entryKey(item, a))],
       // The item-level key, plus every activity key the item has - not just this
       // group's. A rule set on the item covers activities it grows later, which a
       // pile of per-activity rules never can.
       itemKey: entryKey(item),
+      // The activity a click fires first - what a per-activity editor (targeting)
+      // should open on.
+      firstKey: first ? entryKey(item, first) : null,
       allKeys: allActivities.map(a => entryKey(item, a)),
       item, activities, pool, passive,
       // Whether there is anything to fire. Governs one thing only: may this be
@@ -502,18 +512,13 @@ export function enumerateEntries(actor) {
       .filter(a => !isDescriptiveOnly(a) && !isRider(a));
     if (!activities.length) continue;
 
-    const byPool = new Map();
-    const unpooled = [];
-    for (const activity of activities) {
-      const pool = poolOf(activity, ruleFor(rules, item, activity));
-      if (!pool) { unpooled.push(activity); continue; }
-      if (!byPool.has(pool)) byPool.set(pool, []);
-      byPool.get(pool).push(activity);
-    }
-
-    if (byPool.size) {
-      for (const [pool, group] of byPool) entries.push(make(item, group, pool, false, activities));
-      if (unpooled.length) entries.push(make(item, unpooled, null, false, activities));
+    // One button per item: the first activity that lands in a pool decides where
+    // the item sits, and the click fires the activities that share that pool.
+    const pools = activities.map(a => poolOf(a, ruleFor(rules, item, a)));
+    const primary = pools.find(Boolean);
+    if (primary) {
+      const group = activities.filter((a, i) => pools[i] === primary);
+      entries.push(make(item, group, primary, false, activities));
       continue;
     }
     // Nothing lands anywhere. A feat drops through to the passive section - whether
@@ -533,19 +538,6 @@ export function enumerateEntries(actor) {
 }
 
 /**
- * Activity name, but only when it adds something the item name does not - which
- * rules out the per-type fallbacks as well as a plain repeat of the item name.
- * Without that filter every weapon on a Midi QoL sheet reads "Greatsword - Midi
- * Attack", because that is genuinely what the activity calls itself there.
- */
-function activityLabel(entry) {
-  if (entry.activities.length !== 1) return "";
-  const name = (entry.activities[0].name ?? "").trim();
-  if (!name || name === entry.item.name) return "";
-  return GENERIC_ACTIVITY_NAMES.has(name.toLowerCase()) ? "" : name;
-}
-
-/**
  * Human label for one use, for the economy log. The item name leads: with Midi QoL
  * every activity calls itself "Midi Attack", so trusting the activity name first
  * filled the undo trail with forty identical entries.
@@ -555,29 +547,6 @@ export function useLabel(activity) {
   const name = (activity?.name ?? "").trim();
   if (!name || name === item || GENERIC_ACTIVITY_NAMES.has(name.toLowerCase())) return item || name;
   return item ? `${item} (${name})` : name;
-}
-
-/**
- * The art on one button. THE ITEM'S OWN ART LEADS, for the same reason its name does
- * (see activityLabel above): an activity image is not a better picture of the thing,
- * it is a picture of one step inside it.
- *
- * This used to take any activity image that was not dnd5e's per-type placeholder,
- * which held right up until content that ships its own activity art arrived - Fire
- * Bolt and Eldritch Blast then wore a generic beam on the bar while the spell's real
- * icon sat on the sheet. GENERIC_ACTIVITY_ICON is therefore no longer the thing
- * standing between the bar and a wrong picture; it now only guards the one case that
- * still reaches for the activity.
- *
- * That case is a SPLIT button: two buttons from one item, sharing its name and its
- * art, where the activity's own icon is the only thing telling them apart.
- */
-function entryImage(entry, split = false) {
-  if (split && entry.activities.length === 1) {
-    const img = entry.activities[0].img;
-    if (img && !GENERIC_ACTIVITY_ICON.test(img)) return img;
-  }
-  return entry.item.img;
 }
 
 /**
@@ -599,24 +568,10 @@ export function collectActions(actor) {
   if (!actor) return buckets;
 
   const entries = enumerateEntries(actor);
-  // Which pools each item actually reached. An item whose activities disagree about
-  // what they cost arrives as several buttons carrying the SAME item name and the
-  // SAME item art in different groups - an Ankheg's Bite is the attack in Action and
-  // the escape check in Other - and on an icon-only bar that reads as a duplicate
-  // rather than as two halves of one thing. Computed over the VISIBLE entries only,
-  // so hiding one half stops calling the other one split.
-  const poolsByItem = new Map();
-  for (const entry of entries) {
-    if (entry.hidden || !entry.pool || !buckets[entry.pool]) continue;
-    if (!poolsByItem.has(entry.item.id)) poolsByItem.set(entry.item.id, []);
-    poolsByItem.get(entry.item.id).push(entry.pool);
-  }
 
   for (const entry of entries) {
     if (entry.hidden || !entry.pool || !buckets[entry.pool]) continue;
     const { item, activities } = entry;
-    const pools = poolsByItem.get(item.id) ?? [];
-    const split = pools.length > 1;
     // A group of several activities collapses into one item-level button that defers
     // to dnd5e's own activity picker - the same choice the sheet's roll button
     // offers - instead of exploding into one button per activity with dnd5e's often
@@ -629,17 +584,9 @@ export function collectActions(actor) {
       action: passive ? "describe" : "use",
       uuid: single && !passive ? single.uuid : item.uuid,
       name: item.name,
-      // Only split buttons get the activity's own name. dnd5e seeds activity.name
-      // with a per-type placeholder, which is noise on a button that is alone but is
-      // exactly the distinguishing word when two buttons share an item name.
-      subtitle: split ? activityLabel(entry) : "",
-      split,
-      // The other groups this item is also in, named. The tooltip is the only place
-      // with room to say it, and "why is my Bite in two places" is the question.
-      otherPools: pools
-        .filter(p => p !== entry.pool)
-        .map(p => game.i18n.localize(`${MODULE_ID}.pool.${p}`)),
-      img: entryImage(entry, split),
+      // The item's own art, always: an activity image is a picture of one step
+      // inside the thing, not of the thing.
+      img: item.img,
       activityType: single?.type ?? null,
       itemType: item.type,
       // Second-level grouping inside the pool, presentation only - the HUD decides
@@ -707,27 +654,16 @@ export function costOfActivity(activity) {
  * hidden ones (nothing could be un-hidden otherwise) and the ones with no pool.
  */
 export function collectConfigurable(actor) {
-  const entries = enumerateEntries(actor);
-  // How many buttons one item produces. Anything above 1 means its activities
-  // disagree about which pool they cost - a Planetar's Divine Aid, whose `cast`
-  // activities each report the CASTING TIME OF THE SPELL rather than what the
-  // feature costs. The dialog surfaces that instead of letting it look like two
-  // unrelated things.
-  const perItem = new Map();
-  for (const e of entries) perItem.set(e.item.id, (perItem.get(e.item.id) ?? 0) + 1);
-
-  return entries
+  return enumerateEntries(actor)
     .map(entry => {
-      const split = (perItem.get(entry.item.id) ?? 1) > 1;
       return {
         key: entry.key,
         keys: entry.keys,
         itemKey: entry.itemKey,
+        firstKey: entry.firstKey,
         allKeys: entry.allKeys,
-        split,
         name: entry.item.name,
-        detail: activityLabel(entry),
-        img: entryImage(entry, split),
+        img: entry.item.img,
         pool: entry.pool,
         passive: entry.pool === "passive",
         usable: entry.usable,
@@ -740,5 +676,5 @@ export function collectConfigurable(actor) {
         auto: entry.auto
       };
     })
-    .sort((a, b) => a.name.localeCompare(b.name) || a.detail.localeCompare(b.detail));
+    .sort((a, b) => a.name.localeCompare(b.name));
 }

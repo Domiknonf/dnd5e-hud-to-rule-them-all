@@ -197,9 +197,6 @@
                  straight on top of a bright icon is unreadable. --}}
             <span class="hudtra-cost" data-pool="{{pool}}"><i></i></span>
             {{#if locked}}<i class="hudtra-lock fa-solid fa-lock"></i>{{/if}}
-            {{!-- Same icon the config dialog marks a split entry with, meaning the
-                 same thing: this item has buttons in more than one pool. --}}
-            {{#if split}}<i class="hudtra-split fa-solid fa-link-slash"></i>{{/if}}
             {{#if uses}}<span class="hudtra-uses">{{uses.value}}/{{uses.max}}</span>{{/if}}
             {{!-- Attacks left inside this action. Bottom-LEFT: top-left is the cost
                  marker it used to sit under, and bottom-right is the charge counter,

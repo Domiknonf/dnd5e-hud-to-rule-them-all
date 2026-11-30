@@ -104,9 +104,11 @@ Also most of the other ones just simply don't suit my parties needs, so I'm maki
   never — so "can I still cast this" is answered before you ask. Spells sort by level,
   cantrips first.
 - **Everything a slot needs to say, on the slot.** Its pool as a coloured marker,
-  remaining charges, attacks left inside the current action, and a link-slash when the
-  item has a second button elsewhere. Each badge owns its own corner, so a Breath Weapon
-  really can show all of them at once.
+  remaining charges and attacks left inside the current action. Each badge owns its own
+  corner, so a Breath Weapon really can show all of them at once.
+- **One item, one slot.** An item whose activities disagree about what they cost (an
+  attack plus a save that Midi QoL fires for you) is never split into several buttons:
+  it sits in the pool of its first activity, and the click fires that.
 - **Nothing moves.** The bar has a fixed width, so switching tabs or switching creatures
   never slides the buttons out from under your pointer.
 - **Descriptions, pinned.** Middle-click any slot (or left-click a passive) to pin

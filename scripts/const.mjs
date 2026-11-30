@@ -210,16 +210,9 @@ export const ACTION_GRANT_NAMES = {
 export const ATTACK_SUBSTITUTE_NAMES = new Set(["breath weapon"]);
 
 /**
- * dnd5e seeds activity.img with a generic per-type placeholder
- * (systems/dnd5e/icons/svg/activity/<type>.svg) whenever nobody set a custom icon.
- * Same trap as the activity-name fallback: never trust it over the item's own art.
- */
-export const GENERIC_ACTIVITY_ICON = /^systems\/dnd5e\/icons\/svg\/activity\//;
-
-/**
  * Activity names that say nothing about the activity - they are the per-type
- * fallback, not something a person typed. The name twin of GENERIC_ACTIVITY_ICON,
- * and the same trap: they are truthy, so they happily shadow the item's real name.
+ * fallback, not something a person typed. They are truthy, so they happily shadow
+ * the item's real name.
  *
  * VERIFIED IN A LIVE WORLD: with Midi QoL active, every wrapped activity reports
  * `name: "Midi Attack"` (a Greatsword's attack arrived as exactly that), which put
