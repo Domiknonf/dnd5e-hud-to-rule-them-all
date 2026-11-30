@@ -16,8 +16,8 @@ const { DialogV2 } = foundry.applications.api;
  *   range      a distance, or "any"; rangeUnits is the unit it was entered in
  *   filter     "creature" | "ally" | "enemy" | "any"
  *
- * Imports only const.mjs and config.mjs on purpose: targeting.mjs opens this dialog
- * from the picker and config-app.mjs from the gear, and neither may become a cycle.
+ * Imports only const.mjs and config.mjs on purpose: targeting.mjs and config-app.mjs
+ * (the gear) open this dialog, and neither may become a cycle.
  */
 
 export const TARGET_MODES = ["pick", "self", "none"];

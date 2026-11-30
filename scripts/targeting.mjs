@@ -4,8 +4,6 @@ import { entryConfig, entryKey } from "./config.mjs";
 import { cleanTargetRule, editTargetRule } from "./targeting-config.mjs";
 import { isRider } from "./actions.mjs";
 
-const { DialogV2 } = foundry.applications.api;
-
 /**
  * Who an activity is aimed at, read from its own data - dnd5e 5.x keeps it in
  * activity.target ({ affects, template }) and activity.range. The HUD asks this
@@ -103,6 +101,7 @@ export function detectPlan(activity) {
     return {
       kind: "area",
       filter: filterFor(type),
+      type,
       count,
       choice: !!affects.choice,
       // 2024 rules: the point of origin of a Cone, Line or Cube, and the creator of an
@@ -127,6 +126,7 @@ export function detectPlan(activity) {
     return {
       kind: "pick",
       filter: filterFor(type),
+      type,
       count: n,
       maxCount: maxCount(activity, n),
       ...rangeOf(activity),
@@ -429,17 +429,10 @@ export async function beforeUse(activity, event) {
   if (plan.rider) preselect = current;
   else if (plan.preferSelf && caster && allowed.has(caster.id)) preselect = [caster.id];
   if (limit) preselect = preselect.slice(0, limit);
-  // The picker replaces the canvas targets with `preselect` as it opens, so only
-  // what is being chosen shows - and puts the old ones back on Cancel.
+  // The picker replaces the canvas targets with `preselect` as it starts, so only
+  // what is being chosen shows - and puts the old ones back on Escape.
 
   const chosen = await pickTargets({ activity, plan, pool, caster, preselect });
-  // "Adjust" in the picker: edit this ability's targeting, then open the picker
-  // again under the new rule. The targets were put back as they were, so a rider
-  // still finds the creature it was aimed at.
-  if (chosen === ADJUST) {
-    await editTargeting(activity);
-    return beforeUse(activity, event);
-  }
   if (chosen === null) return false;
   setTargets(chosen);
   return { ...plan, chosen };
@@ -478,9 +471,9 @@ export async function afterUse(activity, plan, results) {
   if ((plan.choice || limited) && mode() === "always" && inside.length) {
     const chosen = await pickTargets({
       activity, plan: { ...plan, range: null, maxCount: plan.count },
-      pool: inside, caster, preselect: limited ? ids.slice(0, plan.count) : ids, adjustable: false
+      pool: inside, caster, preselect: limited ? ids.slice(0, plan.count) : ids, outside: true
     });
-    // The spell is already cast - a closed picker means "keep what the area caught",
+    // The spell is already cast - a cancelled picker means "keep what the area caught",
     // still capped at what the area may affect.
     ids = chosen ?? (limited ? ids.slice(0, plan.count) : ids);
   } else if (limited) ids = ids.slice(0, plan.count);
@@ -550,194 +543,382 @@ function templateShape(doc) {
 /* -------------------------------------------- */
 
 /**
- * A list of the tokens the activity may aim at, nearest first, out-of-range ones
- * below a divider. Ticking a row targets that token on the canvas immediately, so the
- * reticles show what will be hit before anything is rolled. Resolves to the chosen
- * token ids, [] for "without a target", or null for cancel - in which case the
- * targets go back to what they were.
+ * Aiming on the canvas itself - no window, no list. While it runs:
+ * - a left click on a token targets it, a second click releases it again;
+ * - a token the activity may not aim at (wrong disposition, out of range, yourself
+ *   for an attack, outside the area, one too many) is refused with a notification
+ *   saying why, and never becomes a target;
+ * - a label rides above the cursor: "2 / 3 targets selected", who may be picked and
+ *   the range, and - while the cursor is over a token that cannot be picked - why not;
+ * - Enter or a right-click (one that did not drag the map) confirms, Escape cancels.
+ * Targeting on the canvas the usual way (T, double right-click) goes through the same
+ * check. Resolves to the chosen token ids ([] when confirmed with none - "without a
+ * target") or null for cancel, in which case the targets go back to what they were.
  */
-async function pickTargets({ activity, plan, pool, caster, preselect, adjustable = true }) {
-  const esc = Handlebars.escapeExpression;
-  const t = (key, data) => esc(data ? game.i18n.format(`${MODULE_ID}.targets.${key}`, data)
-    : game.i18n.localize(`${MODULE_ID}.targets.${key}`));
-  const before = currentTargetIds();
-  const limit = plan.maxCount ?? plan.count;
-  const selected = new Set(preselect);
-  let unwire = null;
-  let adjusting = false;
-  const units = canvas.scene?.grid?.units ?? "";
-
-  const row = ({ token, distance }) => {
-    const out = plan.range != null && distance != null && distance > plan.range;
-    const D = CONST.TOKEN_DISPOSITIONS;
-    const disposition = { [D.FRIENDLY]: "friendly", [D.NEUTRAL]: "neutral", [D.HOSTILE]: "hostile" }[token.document.disposition] ?? "secret";
-    const dist = distance == null ? "" : `${Math.round(distance * 10) / 10} ${esc(units)}`;
-    return `<li class="hudtra-target ${disposition}${out ? " out" : ""}" data-id="${token.id}">
-      <label>
-        <input type="checkbox" value="${token.id}"${selected.has(token.id) ? " checked" : ""}>
-        <img src="${esc(token.document.texture.src)}" alt="">
-        <span class="name">${esc(token.document.name)}${token === caster ? ` <em>${t("you")}</em>` : ""}</span>
-        <span class="dist">${dist}</span>
-      </label>
-    </li>`;
-  };
-  const inRange = pool.filter(c => plan.range == null || c.distance == null || c.distance <= plan.range);
-  const outOfRange = pool.filter(c => !inRange.includes(c));
-  // What the picker allows, said in its own terms - the item's labels only describe
-  // the item, and with an override in force they would contradict the counter.
-  const header = describePlan(plan).text;
-  // Not after the fact: the area's picker opens once the spell is already cast, when
-  // there is no picker left to come back to under a new rule.
-  const canAdjust = adjustable && !!activity.actor?.isOwner && !!activity.item;
-  const content = `<div class="hudtra-targets-body">
-      <div class="hudtra-targets-head">
-        <p class="hudtra-targets-what">${esc(header)}${plan.overridden ? ` <em>${t("adjusted")}</em>` : ""}</p>
-        ${canAdjust ? `<button type="button" class="hudtra-targets-adjust" data-tooltip="${t("adjustHint")}">
-          <i class="fa-solid fa-sliders"></i> ${t("adjust")}</button>` : ""}
-      </div>
-      <p class="hudtra-targets-count"></p>
-      ${pool.length ? "" : `<p class="hint">${t("none")}</p>`}
-      <ul class="hudtra-target-list">${inRange.map(row).join("")}</ul>
-      ${outOfRange.length ? `<p class="hudtra-targets-divider">${t(plan.soft ? "beyondTouch" : "outOfRange")}</p>
-        <ul class="hudtra-target-list">${outOfRange.map(row).join("")}</ul>` : ""}
-    </div>`;
-
-  const result = await DialogV2.wait({
-    window: { title: game.i18n.format(`${MODULE_ID}.targets.title`, { name: activity.item?.name ?? activity.name }) },
-    classes: ["hudtra-targets"],
-    position: { width: 360 },
-    content,
-    buttons: [
-      { action: "confirm", label: t("confirm"), icon: "fa-solid fa-crosshairs", default: true,
-        callback: () => [...selected] },
-      { action: "skip", label: t("skip"), icon: "fa-solid fa-ban", callback: () => [] },
-      { action: "cancel", label: t("cancel"), icon: "fa-solid fa-xmark", callback: () => null }
-    ],
-    render: (event, dialog) => {
-      if (unwire) return;
-      unwire = wirePicker(dialog.element, {
-        selected, limit, plan, t, candidates: new Set(pool.map(c => c.token.id)),
-        adjust: () => { adjusting = true; dialog.close(); }
-      });
-    },
-    rejectClose: false
-  }).catch(() => null);
-  unwire?.();
-
-  if (adjusting) {
-    setTargets(before);
-    return ADJUST;
-  }
-  if (result === null || result === undefined) {
-    setTargets(before);
-    return null;
-  }
+async function pickTargets({ activity, plan, pool, caster, preselect, outside = false }) {
+  active?.cancel();
+  const session = new AimSession({ activity, plan, pool, caster, preselect, outside });
+  active = session;
+  const result = await session.promise;
+  if (active === session) active = null;
   return result;
 }
 
-/** What pickTargets answers when the user asked to adjust the ability's targeting. */
-const ADJUST = Symbol("adjust");
+/** The aiming session running right now; a new one cancels it. */
+let active = null;
 
-function wirePicker(root, { selected, limit, plan, t, candidates, adjust }) {
-  const boxes = [...root.querySelectorAll(".hudtra-target input")];
-  const counter = root.querySelector(".hudtra-targets-count");
-  // Our own writes to the canvas targets fire targetToken too; those must not be
-  // read back as the user's choice.
-  let applying = false;
-  const apply = () => {
-    applying = true;
-    try { setTargets([...selected]); } finally { applying = false; }
-  };
-  const sync = () => {
-    for (const box of boxes) {
-      box.checked = selected.has(box.value);
-      // At the limit the remaining rows lock - except with a single target, where a
-      // click on another row simply moves the selection there (see below).
-      box.disabled = !!limit && limit > 1 && !box.checked && selected.size >= limit;
-      box.closest(".hudtra-target")?.classList.toggle("selected", box.checked);
+/** Movement in pixels up to which a right-button press is a click, not a map drag. */
+const CLICK_SLOP = 6;
+
+class AimSession {
+  constructor({ activity, plan, pool, caster, preselect, outside }) {
+    this.activity = activity;
+    this.plan = plan;
+    this.caster = caster;
+    this.outside = outside;
+    this.limit = plan.maxCount ?? plan.count ?? null;
+    this.byId = new Map(pool.map(c => [c.token.id, c]));
+    this.selected = new Set(preselect);
+    // Put back on cancel - synchronously, inside finish(), so a session cancelled by
+    // the next click on the bar restores them before that one starts aiming.
+    this.before = currentTargetIds();
+    this.itemName = activity.item?.name ?? activity.name ?? "";
+    this.units = canvas.scene?.grid?.units ?? "";
+    this.applying = false;
+    this.pending = false;
+    this.rightDown = null;
+    this.promise = new Promise(resolve => { this.resolve = resolve; });
+    this.start();
+  }
+
+  /* ---------------- lifecycle ---------------- */
+
+  start() {
+    this.board = canvas.app?.view ?? document.getElementById("board");
+    this.label = this.buildLabel();
+    document.body.append(this.label);
+    document.body.classList.add("hudtra-aiming");
+    this.drawRange();
+
+    this.listeners = [
+      ["pointerdown", e => this.onPointerDown(e)],
+      ["pointerup", e => this.onPointerUp(e)],
+      ["pointermove", e => this.onPointerMove(e)],
+      ["contextmenu", e => this.onContextMenu(e)],
+      ["keydown", e => this.onKeyDown(e)]
+    ];
+    // Capture on window: ahead of Foundry's own canvas and keyboard handling, so a
+    // click here does not also select, drag or HUD the token, and Escape does not
+    // also release the user's controlled tokens.
+    for (const [type, fn] of this.listeners) window.addEventListener(type, fn, true);
+    this.hooks = [
+      ["targetToken", Hooks.on("targetToken", (...args) => this.onCanvasTarget(...args))],
+      ["hoverToken", Hooks.on("hoverToken", (token, hovered) => this.onHover(token, hovered))],
+      ["canvasTearDown", Hooks.on("canvasTearDown", () => this.finish(null))]
+    ];
+    this.sync();
+  }
+
+  finish(result) {
+    if (this.done) return;
+    this.done = true;
+    for (const [type, fn] of this.listeners) window.removeEventListener(type, fn, true);
+    for (const [name, id] of this.hooks) Hooks.off(name, id);
+    this.label?.remove();
+    document.body.classList.remove("hudtra-aiming");
+    this.clearRange();
+    if (result === null) setTargets(this.before);
+    this.resolve(result);
+  }
+
+  confirm() { this.finish([...this.selected]); }
+  cancel() { this.finish(null); }
+
+  /* ---------------- choosing ---------------- */
+
+  /**
+   * Why a token may not be picked, as a sentence, or null when it may. In the order
+   * a player would want to hear it: what the token is before where it stands.
+   */
+  refusal(token, { adding = true } = {}) {
+    const name = token.document?.name ?? token.name ?? "";
+    const R = (key, data = {}) => game.i18n.format(`${MODULE_ID}.targets.refuse.${key}`, { name, item: this.itemName, ...data });
+    const entry = this.byId.get(token.id);
+    if (!entry) {
+      if (this.outside) return R("outside");
+      if (!token.actor) return R("notCreature");
+      if (this.plan.excludeSelf && token === this.caster) return R("self");
+      if (this.plan.filter === "ally") return R("ally");
+      if (this.plan.filter === "enemy") return R(token === this.caster ? "self" : "enemy");
+      return R("invalid");
     }
-    const max = limit ?? "∞";
-    // textContent, so the plain string - t() escapes for HTML, and an apostrophe in
-    // "the spell's own level" would otherwise show up as an entity.
-    const raw = (key, data) => game.i18n.format(`${MODULE_ID}.targets.${key}`, data);
-    counter.textContent = plan.maxCount && plan.maxCount !== plan.count
-      ? raw("countUpcast", { n: selected.size, max, base: plan.count })
-      : raw("count", { n: selected.size, max });
-    apply();
-  };
-  root.addEventListener("change", (event) => {
-    const box = event.target.closest?.(".hudtra-target input");
-    if (!box) return;
-    if (box.checked) {
-      if (limit === 1) selected.clear();
-      selected.add(box.value);
-    } else selected.delete(box.value);
-    sync();
-  });
-  // Double-click picks exactly that one and confirms - the fast path for the
-  // single-target attack, which is most of what anybody clicks in combat.
-  root.addEventListener("dblclick", (event) => {
-    const li = event.target.closest?.(".hudtra-target");
-    if (!li || limit !== 1) return;
-    selected.clear();
-    selected.add(li.dataset.id);
-    sync();
-    root.querySelector('button[data-action="confirm"]')?.click();
-  });
-  // Hovering a row lights its token on the canvas, so two goblins of the same name
-  // can be told apart.
-  root.addEventListener("pointerover", (event) => hoverToken(event, true));
-  root.addEventListener("pointerout", (event) => hoverToken(event, false));
-  root.querySelector(".hudtra-targets-adjust")?.addEventListener("click", () => adjust?.());
+    if (this.isOutOfRange(entry) && !this.plan.soft) return R("range", {
+      distance: round(entry.distance), range: round(this.plan.range), units: this.units
+    });
+    if (adding && this.limit && this.limit > 1 && !this.selected.has(token.id) && this.selected.size >= this.limit) {
+      return R("full", { max: this.limit });
+    }
+    return null;
+  }
 
-  // And the other way round: the canvas talks back to the picker.
-  // - Hovering a token lights its row (and scrolls it into view in a long list).
-  // - Targeting on the canvas (T, or a double right-click) ticks or unticks its row,
-  //   within the limit: with one target the new one replaces the old, at a limit
-  //   above one a further target is refused, and a token that is not on the list
-  //   (an enemy for an allies-only spell) is untargeted again.
-  // The write back to the canvas is deferred and coalesced: Foundry fires one
-  // targetToken per token while it releases the old targets, and answering each of
-  // those mid-loop would fight its own iteration.
-  let pending = false;
-  const later = () => {
-    if (pending) return;
-    pending = true;
-    setTimeout(() => { pending = false; if (root.isConnected) sync(); }, 0);
-  };
-  const onTarget = (user, token, targeted) => {
-    if (applying || (user?.id ?? user) !== game.user?.id || !token?.id) return;
-    if (candidates.has(token.id)) {
-      if (!targeted) selected.delete(token.id);
-      else if (!selected.has(token.id)) {
-        if (limit === 1) selected.clear();
-        if (!limit || selected.size < limit) selected.add(token.id);
+  isOutOfRange(entry) {
+    return this.plan.range != null && entry.distance != null && entry.distance > this.plan.range + 1e-6;
+  }
+
+  /** A click on a token: target it, or release it if it is targeted already. */
+  toggle(token) {
+    if (this.selected.has(token.id)) {
+      this.selected.delete(token.id);
+      return this.sync();
+    }
+    const why = this.refusal(token);
+    if (why) {
+      ui.notifications.warn(why);
+      return this.sync();
+    }
+    // One target: a click on another creature moves the aim there.
+    if (this.limit === 1) this.selected.clear();
+    this.selected.add(token.id);
+    const entry = this.byId.get(token.id);
+    if (this.plan.soft && this.isOutOfRange(entry)) {
+      ui.notifications.info(game.i18n.format(`${MODULE_ID}.targets.refuse.touch`, { name: token.document.name }));
+    }
+    this.sync();
+  }
+
+  /** Put the choice on the canvas (the reticles) and in the label. */
+  sync() {
+    if (this.done) return;
+    this.applying = true;
+    try { setTargets([...this.selected]); } finally { this.applying = false; }
+    this.renderLabel();
+  }
+
+  /* ---------------- the canvas ---------------- */
+
+  /** The token under a client point - the hovered one first, then the topmost. */
+  tokenAt(event) {
+    const point = canvas.canvasCoordinatesFromClient?.({ x: event.clientX, y: event.clientY });
+    if (!point) return null;
+    const hits = canvas.tokens.placeables.filter(t => t.visible && (!t.document.hidden || game.user.isGM)
+      && contains(t, point));
+    if (!hits.length) return null;
+    const hover = canvas.tokens.hover;
+    if (hover && hits.includes(hover)) return hover;
+    const rank = t => [t.document.elevation ?? 0, t.document.sort ?? 0];
+    return hits.sort((a, b) => {
+      const [ea, sa] = rank(a), [eb, sb] = rank(b);
+      return ea - eb || sa - sb;
+    }).at(-1);
+  }
+
+  onBoard(event) {
+    return !!this.board && event.target === this.board;
+  }
+
+  onPointerDown(event) {
+    if (!this.onBoard(event)) return;
+    if (event.button === 0) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const token = this.tokenAt(event);
+      if (token) this.toggle(token);
+      return;
+    }
+    if (event.button === 2) {
+      this.rightDown = { x: event.clientX, y: event.clientY };
+      // Over a token the press is ours (no token HUD); over empty ground it is left
+      // to Foundry, so the map can still be dragged while aiming.
+      if (this.tokenAt(event)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
       }
     }
-    later();
-  };
-  const onHover = (token, hovered) => {
-    const li = token?.id && root.querySelector(`.hudtra-target[data-id="${CSS.escape(token.id)}"]`);
-    if (!li) return;
-    li.classList.toggle("hovered", !!hovered);
-    if (hovered) li.scrollIntoView?.({ block: "nearest" });
-  };
-  const hooks = [["targetToken", Hooks.on("targetToken", onTarget)], ["hoverToken", Hooks.on("hoverToken", onHover)]];
-  sync();
-  return () => { for (const [name, id] of hooks) Hooks.off(name, id); };
+  }
+
+  onPointerUp(event) {
+    if (event.button !== 2 || !this.rightDown) return;
+    const moved = Math.hypot(event.clientX - this.rightDown.x, event.clientY - this.rightDown.y);
+    this.rightDown = null;
+    if (moved <= CLICK_SLOP && this.onBoard(event)) {
+      event.preventDefault();
+      this.confirm();
+    }
+  }
+
+  onContextMenu(event) {
+    if (this.onBoard(event)) event.preventDefault();
+  }
+
+  onPointerMove(event) {
+    this.place(event.clientX, event.clientY);
+  }
+
+  onKeyDown(event) {
+    if (event.repeat) return;
+    const field = event.target?.closest?.("input, textarea, select, [contenteditable]");
+    if (field) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      this.cancel();
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      this.confirm();
+    }
+  }
+
+  /**
+   * Targeting the usual way (T, double right-click) while aiming: held to the same
+   * rules as a click. A token that may not be picked is released again; at the limit
+   * a further one is refused; with one target the new one replaces the old. Our own
+   * writes fire targetToken too and are ignored; the answer is deferred and coalesced,
+   * because Foundry fires one hook per token while it releases the old targets.
+   */
+  onCanvasTarget(user, token, targeted) {
+    if (this.applying || this.done || (user?.id ?? user) !== game.user?.id || !token?.id) return;
+    if (!targeted) this.selected.delete(token.id);
+    else if (!this.selected.has(token.id)) {
+      const why = this.refusal(token, { adding: this.limit !== 1 });
+      if (why) ui.notifications.warn(why);
+      else {
+        if (this.limit === 1) this.selected.clear();
+        this.selected.add(token.id);
+      }
+    }
+    if (this.pending) return;
+    this.pending = true;
+    setTimeout(() => { this.pending = false; this.sync(); }, 0);
+  }
+
+  onHover(token, hovered) {
+    this.hovered = hovered ? token : (this.hovered === token ? null : this.hovered);
+    this.renderLabel();
+  }
+
+  /* ---------------- the range on the map ---------------- */
+
+  /**
+   * The reach of the activity drawn around the caster, in the grid's own measure
+   * where the grid can give it (a square on a 5-5-5 grid), a circle otherwise.
+   */
+  drawRange() {
+    const range = this.plan.range;
+    const parent = canvas.interface ?? canvas.controls;
+    if (range == null || !this.caster || !parent || !globalThis.PIXI) return;
+    try {
+      const px = canvas.dimensions.distancePixels;
+      const radius = range * px;
+      const center = this.caster.center;
+      const g = new PIXI.Graphics();
+      g.lineStyle(3, 0xc8a352, 0.9);
+      g.beginFill(0xc8a352, 0.06);
+      const points = gridCircle(range, radius);
+      if (points) g.drawPolygon(points.flatMap(p => [center.x + p.x, center.y + p.y]));
+      else g.drawCircle(center.x, center.y, radius + (this.caster.w ?? 0) / 2);
+      g.endFill();
+      g.eventMode = "none";
+      parent.addChild(g);
+      this.rangeGraphic = g;
+    } catch (err) {
+      console.warn(`${MODULE_ID} | could not draw the range`, err);
+    }
+  }
+
+  clearRange() {
+    this.rangeGraphic?.destroy?.();
+    this.rangeGraphic = null;
+  }
+
+  /* ---------------- the label ---------------- */
+
+  buildLabel() {
+    const el = document.createElement("div");
+    el.id = "hudtra-aim";
+    el.innerHTML = `<div class="hudtra-aim-item"></div>
+      <div class="hudtra-aim-count"></div>
+      <div class="hudtra-aim-what"></div>
+      <div class="hudtra-aim-note"></div>
+      <div class="hudtra-aim-keys"></div>`;
+    el.querySelector(".hudtra-aim-item").textContent = this.itemName;
+    el.querySelector(".hudtra-aim-keys").textContent = game.i18n.localize(`${MODULE_ID}.targets.keys`);
+    // Until the pointer moves, sit over the middle of the map.
+    const rect = this.board?.getBoundingClientRect?.();
+    if (rect?.width) this.place(rect.left + rect.width / 2, rect.top + rect.height / 2, el);
+    return el;
+  }
+
+  place(x, y, el = this.label) {
+    if (!el) return;
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+  }
+
+  renderLabel() {
+    const el = this.label;
+    if (!el || this.done) return;
+    const F = (key, data) => game.i18n.format(`${MODULE_ID}.targets.${key}`, data);
+    el.querySelector(".hudtra-aim-count").textContent =
+      F("selected", { n: this.selected.size, max: this.limit ?? "∞" });
+    el.querySelector(".hudtra-aim-what").textContent = F("what", { who: this.whoLabel(), range: this.rangeLabel() });
+    // The note: why the token under the cursor cannot be picked, else the upcast hint.
+    const token = this.hovered;
+    const why = token && !this.selected.has(token.id) ? this.refusal(token) : null;
+    const upcast = this.plan.maxCount && this.plan.count && this.plan.maxCount !== this.plan.count
+      ? F("upcast", { base: this.plan.count }) : "";
+    const note = el.querySelector(".hudtra-aim-note");
+    note.textContent = why ?? (this.byId.size ? upcast : F("none", {}));
+    el.classList.toggle("refused", !!why);
+    el.classList.toggle("full", !!this.limit && this.selected.size >= this.limit);
+  }
+
+  /** "Willing creature", "Ally", "Enemy" - the item's own words where it has them. */
+  whoLabel() {
+    const fromItem = !this.plan.overridden || !targetRule(this.activity).filter;
+    const type = fromItem ? this.plan.type : null;
+    const cfg = type ? CONFIG.DND5E?.individualTargetTypes?.[type] : null;
+    if (cfg) return game.i18n.localize(cfg.label ?? cfg);
+    return game.i18n.localize(`${MODULE_ID}.targetRule.filters.${this.plan.filter ?? "creature"}`);
+  }
+
+  rangeLabel() {
+    const F = (key, data) => game.i18n.format(`${MODULE_ID}.targets.${key}`, data);
+    if (this.outside) return F("rangeArea", {});
+    if (this.plan.range == null) return F("rangeAny", {});
+    if (this.plan.soft) return F("rangeTouch", {});
+    return F("range", { range: round(this.plan.range), units: this.units });
+  }
 }
 
-function hoverToken(event, on) {
-  const li = event.target.closest?.(".hudtra-target");
-  if (!li || li.contains(event.relatedTarget)) return;
-  const token = canvas.tokens?.get(li.dataset.id);
-  if (!token) return;
-  try {
-    if (on) token._onHoverIn?.(event, { hoverOutOthers: true });
-    else token._onHoverOut?.(event);
-  } catch {
-    // Purely cosmetic; a core change to the hover signature must not break picking.
+const round = n => Math.round(n * 10) / 10;
+
+/** Whether a canvas point lies on the token. */
+function contains(token, { x, y }) {
+  const b = token.bounds ?? { x: token.x, y: token.y, width: token.w, height: token.h };
+  if (typeof b.contains === "function") return b.contains(x, y);
+  return x >= b.x && x < b.x + b.width && y >= b.y && y < b.y + b.height;
+}
+
+/**
+ * The grid's own "circle" of the given radius - what is within that distance under
+ * its diagonal rule - relative to its centre, or null when the grid cannot say. The
+ * units BaseGrid#getCircle takes are checked against the expected size rather than
+ * trusted, and anything implausible falls back to a plain circle.
+ */
+function gridCircle(range, radiusPx) {
+  if (canvas.grid.isGridless || typeof canvas.grid.getCircle !== "function") return null;
+  for (const r of [range, radiusPx]) {
+    try {
+      const points = canvas.grid.getCircle({ x: 0, y: 0 }, r);
+      if (!points?.length) continue;
+      const extent = Math.max(...points.map(p => Math.hypot(p.x, p.y)));
+      if (extent >= radiusPx * 0.9 && extent <= radiusPx * 1.6) return points;
+    } catch {
+      // Try the other unit, then give up and draw a circle.
+    }
   }
+  return null;
 }
 
 /* -------------------------------------------- */
@@ -745,7 +926,7 @@ function hoverToken(event, on) {
 /* -------------------------------------------- */
 
 /**
- * A plan in words, for the picker's header and the editor's "Automatic (...)":
+ * A plan in words, for the editor's "Automatic (...)":
  * { text, count, range, filter }, the last three as the editor's placeholders.
  */
 export function describePlan(plan) {
@@ -770,7 +951,7 @@ export function describePlan(plan) {
 
 /**
  * Edit one activity's targeting override. `keys` are the config keys to write - the
- * gear dialog passes every key its button covers, the picker just this activity's.
+ * gear dialog passes every key its button covers.
  */
 export function editTargeting(activity, keys = null) {
   return editTargetRule({
