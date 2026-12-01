@@ -73,6 +73,11 @@
       {{#if ac}}<span class="hudtra-ac"><i class="fa-solid fa-shield"></i> {{ac}}</span>{{/if}}
       {{#if inCombat}}
       <span class="hudtra-round">{{localize "dnd5e-hud-to-rule-them-all.round"}} {{round}}</span>
+      {{!-- Filled and shown by turn-timer.mjs on its own tick, never by a re-render:
+           hidden here so a turn without a timer has no empty pill. --}}
+      <span class="hudtra-turn-timer" hidden data-tooltip="dnd5e-hud-to-rule-them-all.turnTimer.tooltip">
+        <i class="fa-solid fa-hourglass-half"></i><span class="hudtra-turn-timer-value"></span>
+      </span>
       {{/if}}
     </span>
   </div>

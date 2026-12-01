@@ -15,6 +15,7 @@ import { checkMaterials, payMaterials, decorateUsageDialog } from "./materials.m
 import { interceptUse } from "./targeting.mjs";
 import { registerAutomations } from "./automation/index.mjs";
 import "./map-markers.mjs";
+import { registerTurnTimer } from "./turn-timer.mjs";
 
 /* ------------------------------------------------------------------ */
 /*  Lifecycle                                                          */
@@ -32,6 +33,7 @@ Hooks.once("init", () => {
 });
 
 Hooks.once("ready", () => {
+  registerTurnTimer();
   game.modules.get(MODULE_ID).api = {
     hud: getHUD(), spend, refund, resetTurn, getEconomy,
     // Macro entry point: openConfig(actor) for a hotkey or a token-HUD button.

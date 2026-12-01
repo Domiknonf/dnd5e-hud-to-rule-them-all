@@ -14,6 +14,7 @@ import { openConfig, attackNotice } from "./config-app.mjs";
 import { configTarget, setEntryOrder, setEntryHidden } from "./config.mjs";
 import { showsPurse, wealth, formatCoins } from "./materials.mjs";
 import { useFromBar } from "./targeting.mjs";
+import { updateTimerDisplay } from "./turn-timer.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
 
@@ -703,6 +704,7 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
   _onRender(context, options) {
     super._onRender(context, options);
     this.element.classList.toggle("collapsed", this.#collapsed);
+    updateTimerDisplay();
   }
 
   /* -------------------------------------------- */

@@ -359,6 +359,38 @@
   }
   #hud-to-rule-them-all .hudtra-vitals i { color: var(--hudtra-gold); }
 
+  /* Turn timer (turn-timer.mjs): a small pill next to the round. Its last ten
+     seconds blink red; at 0:00 it stays red. */
+  #hud-to-rule-them-all .hudtra-turn-timer {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    padding: 0 0.45em;
+    border: 1px solid var(--hudtra-gold-dark);
+    border-radius: 0.7em;
+    color: var(--hudtra-text);
+    font-variant-numeric: tabular-nums;
+    font-weight: bold;
+  }
+  #hud-to-rule-them-all .hudtra-turn-timer[hidden] { display: none; }
+  #hud-to-rule-them-all .hudtra-turn-timer.warning {
+    animation: hudtra-timer-blink 1s steps(1, end) infinite;
+  }
+  #hud-to-rule-them-all .hudtra-turn-timer.warning,
+  #hud-to-rule-them-all .hudtra-turn-timer.expired {
+    border-color: #e0443a;
+    background: rgb(224 68 58 / 0.25);
+    color: #ff6b5e;
+  }
+  #hud-to-rule-them-all .hudtra-turn-timer:is(.warning, .expired) i { color: #ff6b5e; }
+  @keyframes hudtra-timer-blink {
+    0%   { opacity: 1; }
+    50%  { opacity: 0.25; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #hud-to-rule-them-all .hudtra-turn-timer.warning { animation: none; }
+  }
+
   /* ---- action economy pools ---- */
   #hud-to-rule-them-all .hudtra-economy {
     display: flex;

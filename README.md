@@ -117,6 +117,8 @@ Also most of the other ones just simply don't suit my parties needs, so I'm maki
   Click the card, middle-click the slot again, or switch creature to dismiss it.
 - **Passive features.** Feats with nothing to click (Weapon Mastery, Tactical Shift, …)
   get their own tab as read-only reference cards, out of the hotbar slots entirely.
+- **Turn timer.** A countdown per turn, set by the GM in seconds, next to the round on
+  the bar; the last 10 seconds blink red.
 - **Portrait shortcuts.** Click for the character sheet; at 0 HP it turns into a skull
   that rolls a death saving throw, and the label below takes the successes and failures
   as pips — while you are dying, `0/40` says nothing the skull has not already said. The
@@ -168,7 +170,15 @@ enforcement* is on.
 **Content filters** — hide unequipped gear, hide unprepared spells.
 
 **Targeting** (per user) — when you aim on the map: *Always*, *Only when the current
-targets don't fit*, or *Off*, which leaves your targets entirely alone.
+targets don't fit*, or *Off*, which leaves your targets entirely alone. *Highlight
+possible targets while aiming* (per user) turns the glow on and off.
+
+**Turn timer** (GM) — seconds per turn, *0* for off; and whether only player characters'
+turns are timed (default) or the GM's creatures' as well. The countdown sits on the bar
+next to the round, the same for everyone in the encounter (a reload mid-turn does not
+restart it). Its last 10 seconds blink red; at *0:00* it stays red and the GM and the
+creature's player get a notice. Pausing the game pauses the timer. The turn is never
+ended for you.
 
 **Table automations** — Fungal Infestation and Dark One's Blessing, each on its own
 switch; see [Table automations](#table-automations).
@@ -440,6 +450,10 @@ QoL, Protection from Evil and Good with and without target data, Bless after sta
 targets, Misty Step, shift-click, Enter / right-click / Escape, refused tokens and
 their reasons, multi-activity items, every targeting override and canvas targeting with `T`. Run it after any change to
 `scripts/targeting.mjs`, `scripts/targeting-config.mjs` or `scripts/effects.mjs`.
+
+`node tools/turn-timer-test.cjs` checks the turn timer the same way: the GM's stamp,
+pausing, counting without a GM online, the red last ten seconds and the notice when it
+runs out.
 
 Releases are cut by pushing a tag — the workflow stamps `module.json` and publishes the
 zip:
