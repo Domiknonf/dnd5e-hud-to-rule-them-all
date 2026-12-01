@@ -42,6 +42,10 @@ const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.str
   const pickers = () => p.evaluate(() => log.filter(e => e[0] === "picker").length);
   const counter = () => p.textContent('#hudtra-aim .hudtra-aim-count');
   const note = () => p.textContent('#hudtra-aim .hudtra-aim-note');
+  const setRule = (id, rule) => p.evaluate(async ([id, rule]) => {
+    const { setEntryTarget } = await import('../scripts/config.mjs');
+    await setEntryTarget(acts[id].actor, [`${acts[id].item.id}:${id}`], rule);
+  }, [id, rule]);
 
   await define("pfeg", { affects: { type: "willing", count: 1 }, range: { units: "touch" }, effects: true });
   await define("pfegBlank", { affects: {}, range: { units: "touch" }, effects: true });
@@ -178,11 +182,22 @@ const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.str
   await cancel();
   check(`[glow] finishing removes every glow and the ticker`, [await glows(), await p.evaluate(() => ticks.size)], [[], 0]);
   await reset({}); await bar("bless");
-  check(`[glow] Bless: allies in 30 ft glow green, you included`, await glows(), ["ally:green", "me:green"]);
+  check(`[glow] Bless (utility, any creature): everyone in 30 ft gold`, await glows(), ["ally:gold", "gob:gold", "me:gold"]);
   await cancel();
   await reset({}); await bar("pfeg");
-  check(`[glow] touch buff: only who is within touch`, await glows(), ["ally:green", "me:green"]);
+  check(`[glow] willing creature (PfEG): green, only who is within touch`, await glows(), ["ally:green", "me:green"]);
   await cancel();
+  await define("heatMetal", { type: "utility", affects: { type: "creature", count: 1 }, range: { units: "ft", value: 60 } });
+  await reset({}); await bar("heatMetal");
+  check(`[glow] Heat Metal (utility): neutral gold, allies not lit up as friends`, await glows(), ["ally:gold", "gob:gold", "me:gold"]);
+  await cancel();
+  await define("cure", { type: "heal", affects: { type: "creature", count: 1 }, range: { units: "touch" } });
+  await reset({}); await bar("cure");
+  check(`[glow] a heal: green on allies within touch`, await glows(), ["ally:green", "me:green"]);
+  await cancel();
+  await reset({}); await setRule("heatMetal", { filter: "enemy" }); await bar("heatMetal");
+  check(`[glow] ...override "Enemies": red`, await glows(), ["gob:red"]);
+  await cancel(); await setRule("heatMetal", {});
   await reset({}); await bar("hold");
   check(`[glow] save spell: enemies in 60 ft red, the orc at 100 ft not`, await glows(), ["gob:red"]);
   await cancel();
@@ -214,10 +229,6 @@ const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.str
   check(`[glow] the range ring is cleaned up too`, await p.evaluate(() => canvas.interface.children.length), 0);
 
   /* ---------------- targeting overrides ---------------- */
-  const setRule = (id, rule) => p.evaluate(async ([id, rule]) => {
-    const { setEntryTarget } = await import('../scripts/config.mjs');
-    await setEntryTarget(acts[id].actor, [`${acts[id].item.id}:${id}`], rule);
-  }, [id, rule]);
 
   // Healing Word as it comes from an import: a creature target with no count
   await define("hwAny", { type: "heal", affects: { type: "creature" }, range: { units: "ft", value: 60 } });

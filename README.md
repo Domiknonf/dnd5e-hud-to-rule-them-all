@@ -325,9 +325,12 @@ token.
 - **Enter** confirms, **Escape** cancels and puts your old targets back. Confirming with
   nothing selected uses the ability without a target. The right mouse button is left
   alone, so the map pans with it as always.
-- **Possible targets glow** softly under the map: red on the enemies of an attack or a
-  harmful spell (a save, damage), green on the allies of a heal or buff — yourself
-  included — and gold on everything that may be picked for anything else. Only tokens
+- **Possible targets glow** softly under the map: red on the enemies of an attack, a save
+  or a damage roll; green on the allies of a heal or of something for a *willing* creature
+  or *allies* — yourself included; and gold on everything that may be picked for anything
+  else. A plain *utility* activity glows gold: Bless is one, but so is Heat Metal, and the
+  item's data cannot tell them apart. The targeting override's *Who can be picked* (Allies
+  / Enemies) turns it green or red. Only tokens
   you can see, in range and admitted by the ability glow (setting *Highlight possible
   targets while aiming*, per user).
 - **Invisible creatures** (the *Invisible* condition) neither glow nor can be targeted —
