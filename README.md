@@ -117,8 +117,10 @@ Also most of the other ones just simply don't suit my parties needs, so I'm maki
   Click the card, middle-click the slot again, or switch creature to dismiss it.
 - **Passive features.** Feats with nothing to click (Weapon Mastery, Tactical Shift, …)
   get their own tab as read-only reference cards, out of the hotbar slots entirely.
-- **Turn timer.** A countdown per turn, set by the GM in seconds, next to the round on
-  the bar; the last 10 seconds blink red.
+- **Turn timer.** A countdown per turn, set by the GM in seconds, as a strip along the
+  bar's top edge that drains as the turn runs out; the last 10 seconds blink red, and
+  when it runs out the player's bar locks until the next turn. The GM can hold and reset
+  it with one click.
 - **Portrait shortcuts.** Click for the character sheet; at 0 HP it turns into a skull
   that rolls a death saving throw, and the label below takes the successes and failures
   as pips — while you are dying, `0/40` says nothing the skull has not already said. The
@@ -174,11 +176,16 @@ targets don't fit*, or *Off*, which leaves your targets entirely alone. *Highlig
 possible targets while aiming* (per user) turns the glow on and off.
 
 **Turn timer** (GM) — seconds per turn, *0* for off; and whether only player characters'
-turns are timed (default) or the GM's creatures' as well. The countdown sits on the bar
-next to the round, the same for everyone in the encounter (a reload mid-turn does not
-restart it). Its last 10 seconds blink red; at *0:00* it stays red and the GM and the
-creature's player get a notice. Pausing the game pauses the timer. The turn is never
-ended for you.
+turns are timed (default) or the GM's creatures' as well. The countdown is a strip along
+the bar's top edge, from the left corner up to the collapse tab, that drains as the turn
+runs out — the same for everyone in the encounter (a reload mid-turn does not restart
+it). Its last 10 seconds blink red; at *0:00* it stays red, the GM and the creature's
+player get a notice, and **the bar is locked for that player** — greyed out, nothing on it
+can be used — until the next turn or a reset. Ending the turn stays possible; the turn is
+never ended for you, and the GM's own bar is never locked. Pausing the game pauses the
+timer. **The GM holds and resets it** from two buttons at the strip's left end: hold
+stops it until pressed again (a game pause and unpause does not release it), reset gives
+the turn its full time back and lifts the lock.
 
 **Table automations** — Fungal Infestation and Dark One's Blessing, each on its own
 switch; see [Table automations](#table-automations).
@@ -452,8 +459,8 @@ their reasons, multi-activity items, every targeting override and canvas targeti
 `scripts/targeting.mjs`, `scripts/targeting-config.mjs` or `scripts/effects.mjs`.
 
 `node tools/turn-timer-test.cjs` checks the turn timer the same way: the GM's stamp,
-pausing, counting without a GM online, the red last ten seconds and the notice when it
-runs out.
+pausing, the GM's hold and reset, counting without a GM online, the red last ten
+seconds, the notice and the lock when it runs out.
 
 Releases are cut by pushing a tag — the workflow stamps `module.json` and publishes the
 zip:

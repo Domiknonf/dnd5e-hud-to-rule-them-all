@@ -14,7 +14,7 @@ import { openConfig, attackNotice } from "./config-app.mjs";
 import { configTarget, setEntryOrder, setEntryHidden } from "./config.mjs";
 import { showsPurse, wealth, formatCoins } from "./materials.mjs";
 import { useFromBar } from "./targeting.mjs";
-import { updateTimerDisplay } from "./turn-timer.mjs";
+import { updateTimerDisplay, toggleTimerHold, resetTimer, turnLocked } from "./turn-timer.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
 
@@ -383,7 +383,9 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
       // the supported way to opt in (foundryvtt/foundryvtt#10704).
       adjustPool: { handler: CombatHUD.#onAdjustPool, buttons: [0, 2] },
       reset: CombatHUD.#onReset,
-      endTurn: CombatHUD.#onEndTurn
+      endTurn: CombatHUD.#onEndTurn,
+      timerHold: () => toggleTimerHold(),
+      timerReset: () => resetTimer()
     }
   };
 
@@ -1151,6 +1153,7 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
   /* -------------------------------------------- */
 
   static async #onUse(event, target) {
+    if (this.#timedOut()) return;
     const entry = target.dataset;
     const doc = await fromUuid(entry.uuid);
     if (!doc) return;
@@ -1276,7 +1279,19 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static async #onReset() {
+    if (this.#timedOut()) return;
     return resetTurn(this.subjectCombatant);
+  }
+
+  /**
+   * The turn timer ran out on the creature shown: nothing on the bar is used until
+   * the next turn or the GM resets the timer (see turn-timer.turnLocked). Ending the
+   * turn stays possible - that is what the player should do now.
+   */
+  #timedOut() {
+    if (!turnLocked(this.subjectCombatant)) return false;
+    ui.notifications.warn(game.i18n.localize(`${MODULE_ID}.turnTimer.locked`));
+    return true;
   }
 
   static async #onEndTurn() {

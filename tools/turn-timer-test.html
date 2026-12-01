@@ -1,7 +1,10 @@
 <!doctype html><html><head><meta charset="utf-8"><title>Turn timer test</title></head><body>
 <!-- Foundry stubbed just far enough to drive scripts/turn-timer.mjs.
      Run with: node tools/turn-timer-test.cjs -->
-<span class="hudtra-turn-timer" hidden><span class="hudtra-turn-timer-value"></span></span>
+<div class="hudtra-frame" data-combatant-id="pc">
+<div class="hudtra-turn-timer" hidden><span class="hudtra-turn-timer-value"></span>
+  <button data-action="timerHold"><i class="fa-solid fa-pause"></i></button></div>
+</div>
 <script>
 window.log = [];
 window.clock = 1_000_000;
