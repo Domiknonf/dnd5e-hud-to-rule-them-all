@@ -167,6 +167,52 @@ const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.str
   await confirm("gob");
   check(`[aim] ...and only the second is used`, await L(), [["use", "bow", "gob"]]);
 
+  /* ---------------- glows under what can be picked ---------------- */
+  const glows = () => p.evaluate(() => canvas.interface.children.filter(g => g.hudtraTokenId)
+    .map(g => `${g.hudtraTokenId}:${({ 0xd83a2e: "red", 0x3fbf5a: "green", 0xc8a352: "gold" })[g.hudtraColor]}`).sort());
+  await define("hold", { type: "save", affects: { type: "creature", count: 1 }, range: { units: "ft", value: 60 } });
+  await define("guid", { type: "check", affects: { type: "creature", count: 1 }, range: { units: "ft", value: 60 } });
+  await reset({}); await bar("bow");
+  check(`[glow] attack: enemies in range glow red, allies and you don't`, await glows(), ["gob:red", "orc:red"]);
+  check(`[glow] ...and breathe on the ticker`, await p.evaluate(() => ticks.size), 1);
+  await cancel();
+  check(`[glow] finishing removes every glow and the ticker`, [await glows(), await p.evaluate(() => ticks.size)], [[], 0]);
+  await reset({}); await bar("bless");
+  check(`[glow] Bless: allies in 30 ft glow green, you included`, await glows(), ["ally:green", "me:green"]);
+  await cancel();
+  await reset({}); await bar("pfeg");
+  check(`[glow] touch buff: only who is within touch`, await glows(), ["ally:green", "me:green"]);
+  await cancel();
+  await reset({}); await bar("hold");
+  check(`[glow] save spell: enemies in 60 ft red, the orc at 100 ft not`, await glows(), ["gob:red"]);
+  await cancel();
+  await reset({}); await bar("guid");
+  check(`[glow] neither harmful nor helpful: everyone in range gold`, await glows(), ["ally:gold", "gob:gold", "me:gold"]);
+  await cancel();
+  // Invisible creatures: no glow, no target - but an area still catches them
+  await reset({}); await p.evaluate(() => { toks[2].actor.statuses = new Set(["invisible"]); }); await bar("bow");
+  check(`[invisible] an invisible enemy does not glow`, await glows(), ["orc:red"]);
+  await click("gob");
+  check(`[invisible] ...and is refused when clicked`, [await checked(), await warns()], [[], ["invisible"]]);
+  await cancel();
+  await reset({});
+  await p.evaluate(() => {
+    window.done = false;
+    const plan = { kind: "area", filter: "creature", count: null, choice: false, fromSelf: false };
+    const tpl = { x: 0, y: 0, object: { _computeShape: () => ({ contains: (x) => x >= 200 && x <= 400 }) } };
+    T.afterUse(acts.bless, plan, { templates: [tpl], message: { isOwner: false } }).then(() => window.done = true);
+  });
+  await p.waitForFunction(() => window.done);
+  check(`[invisible] an area still catches an invisible creature`, await checked(), ["gob"]);
+  await reset({}); await p.evaluate(() => { toks[0].actor.statuses = new Set(["invisible"]); toks[2].actor.statuses = undefined; }); await bar("pfeg");
+  check(`[invisible] an invisible caster can still target themself`, await glows(), ["ally:green", "me:green"]);
+  await cancel(); await p.evaluate(() => { toks[0].actor.statuses = undefined; });
+
+  await reset({}); await p.evaluate(() => settings.aimHighlight = false); await bar("bow");
+  check(`[glow] setting off: nothing glows`, await glows(), []);
+  await cancel(); await p.evaluate(() => settings.aimHighlight = true);
+  check(`[glow] the range ring is cleaned up too`, await p.evaluate(() => canvas.interface.children.length), 0);
+
   /* ---------------- targeting overrides ---------------- */
   const setRule = (id, rule) => p.evaluate(async ([id, rule]) => {
     const { setEntryTarget } = await import('../scripts/config.mjs');

@@ -102,21 +102,134 @@
   #hud-to-rule-them-all .hudtra-collapse {
     position: absolute;
     top: -1.3em;
-    right: 1.2em;
+    right: 0;
+    width: 2.6em;
     height: 1.3em;
-    padding: 0 0.7em;
+    padding: 0;
     border: 1px solid var(--hudtra-gold-dark);
     border-bottom: none;
     border-radius: 0.4em 0.4em 0 0;
     background: linear-gradient(180deg, var(--hudtra-leather-hi), var(--hudtra-leather-lo));
     color: var(--hudtra-gold);
-    font-size: 0.9em;
   }
   #hud-to-rule-them-all .hudtra-collapse:hover { color: var(--hudtra-gold-bright); }
+  /* The icon is the smaller part, not the tab: at the frame's own em the tab lines up
+     exactly with the timer strip beside it. */
   #hud-to-rule-them-all .hudtra-collapse i {
+    font-size: 0.9em;
     transition: transform calc(var(--hudtra-anim) * 2.2) ease;
   }
+  /* With the timer strip running: one continuous edge with it. The strip owns the
+     shared border, the tab keeps only its outer corner. */
+  #hud-to-rule-them-all .hudtra-frame:has(.hudtra-turn-timer:not([hidden])) .hudtra-collapse {
+    border-left: none;
+    border-top-left-radius: 0;
+  }
   #hud-to-rule-them-all.collapsed .hudtra-collapse i { transform: rotate(180deg); }
+
+  /* ---- turn timer, the rest of the frame's top edge (turn-timer.mjs) ----
+     A tab as tall as the collapse tab, from the frame's left corner flush up to it:
+     one edge across the whole bar, the chevron at its right end. The
+     fill drains from the right as the turn runs out (--hudtra-timer-pct, set every
+     tick); the last ten seconds it turns red and blinks, at 0:00 it stays red. */
+  #hud-to-rule-them-all .hudtra-turn-timer {
+    position: absolute;
+    top: -1.3em;
+    left: 0;
+    right: 2.6em;
+    height: 1.3em;
+    overflow: hidden;
+    border: 1px solid var(--hudtra-gold-dark);
+    border-bottom: none;
+    border-radius: 0.4em 0 0 0;
+    background: linear-gradient(180deg, var(--hudtra-leather-hi), var(--hudtra-leather-lo));
+  }
+  #hud-to-rule-them-all .hudtra-turn-timer[hidden] { display: none; }
+  #hud-to-rule-them-all .hudtra-turn-timer-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: calc(var(--hudtra-timer-pct, 100) * 1%);
+    background: linear-gradient(180deg, rgb(236 209 147 / 0.55), rgb(200 163 82 / 0.3) 55%, rgb(110 86 38 / 0.35));
+    box-shadow: 0.3em 0 0.6em rgb(236 209 147 / 0.35);
+    transition: width 0.25s linear;
+  }
+  #hud-to-rule-them-all .hudtra-turn-timer-label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35em;
+    height: 100%;
+    color: var(--hudtra-text);
+    font-size: 0.82em;
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 0.25em rgb(0 0 0 / 0.9), 0 1px 1px rgb(0 0 0 / 0.9);
+  }
+  #hud-to-rule-them-all .hudtra-turn-timer-label i { color: var(--hudtra-gold-bright); }
+  /* Held (by the GM or the game's pause): the fill dims and gets stripes. */
+  #hud-to-rule-them-all .hudtra-turn-timer.paused .hudtra-turn-timer-fill {
+    opacity: 0.55;
+    background-image:
+      repeating-linear-gradient(135deg, rgb(0 0 0 / 0.25) 0 0.35em, transparent 0.35em 0.7em),
+      linear-gradient(180deg, rgb(236 209 147 / 0.55), rgb(110 86 38 / 0.35));
+  }
+  /* The GM's hold and reset, at the strip's left end, above the fill. */
+  #hud-to-rule-them-all .hudtra-turn-timer-controls {
+    position: absolute;
+    z-index: 1;
+    inset: 0 auto 0 0;
+    display: flex;
+  }
+  #hud-to-rule-them-all .hudtra-turn-timer-controls button {
+    width: 2em;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-right: 1px solid rgb(0 0 0 / 0.35);
+    border-radius: 0;
+    background: rgb(0 0 0 / 0.35);
+    color: var(--hudtra-gold);
+    font-size: 0.75em;
+    line-height: 1;
+  }
+  #hud-to-rule-them-all .hudtra-turn-timer-controls button:hover {
+    color: var(--hudtra-gold-bright);
+    background: rgb(0 0 0 / 0.55);
+  }
+  #hud-to-rule-them-all .hudtra-turn-timer:is(.warning, .expired) { border-color: #e0443a; }
+  #hud-to-rule-them-all .hudtra-turn-timer:is(.warning, .expired) .hudtra-turn-timer-fill {
+    background: linear-gradient(180deg, rgb(255 120 105 / 0.75), rgb(224 68 58 / 0.55) 55%, rgb(140 30 24 / 0.6));
+    box-shadow: 0.3em 0 0.6em rgb(255 90 75 / 0.5);
+  }
+  #hud-to-rule-them-all .hudtra-turn-timer:is(.warning, .expired) .hudtra-turn-timer-label,
+  #hud-to-rule-them-all .hudtra-turn-timer:is(.warning, .expired) .hudtra-turn-timer-label i { color: #ffd2cc; }
+  #hud-to-rule-them-all .hudtra-turn-timer.expired { background: rgb(120 25 20 / 0.85); }
+  #hud-to-rule-them-all .hudtra-turn-timer.warning {
+    animation: hudtra-timer-blink 1s steps(1, end) infinite;
+  }
+  @keyframes hudtra-timer-blink {
+    0%   { opacity: 1; }
+    50%  { opacity: 0.35; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #hud-to-rule-them-all .hudtra-turn-timer.warning { animation: none; }
+  }
+  /* Time's up (turn-timer.turnLocked): the bar is locked for the player until the
+     next turn or a reset. Greyed, not hidden - it is still their creature - and the
+     end-turn button stays live, because that is the one thing left to do. */
+  #hud-to-rule-them-all .hudtra-frame.timed-out :is(.hudtra-groups, .hudtra-economy, .hudtra-reset) {
+    filter: grayscale(1) brightness(0.6);
+    cursor: not-allowed;
+  }
+  #hud-to-rule-them-all .hudtra-frame.timed-out .hudtra-slot { pointer-events: none; }
+  #hud-to-rule-them-all .hudtra-frame.timed-out .hudtra-groups { position: relative; }
+  #hud-to-rule-them-all .hudtra-frame.timed-out .hudtra-end-turn {
+    box-shadow: 0 0 0.6em 0.15em rgb(224 68 58 / 0.7);
+  }
+  /* Slid away, the bar has no top edge to sit on - like the collapse tab. */
+  #hud-to-rule-them-all.collapsed .hudtra-turn-timer { visibility: hidden; }
 
   /* ---- re-open handle for the collapsed bar (see hud.hbs) ----
      Sibling of .hudtra-frame, positioned against .hudtra-root, so the frame's
@@ -358,6 +471,7 @@
     color: var(--hudtra-text-dim);
   }
   #hud-to-rule-them-all .hudtra-vitals i { color: var(--hudtra-gold); }
+
 
   /* ---- action economy pools ---- */
   #hud-to-rule-them-all .hudtra-economy {

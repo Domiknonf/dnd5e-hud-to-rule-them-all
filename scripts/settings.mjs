@@ -69,6 +69,14 @@ export function registerSettings() {
       off:     `${MODULE_ID}.settings.targetPicker.off`
     }
   });
+  // Per user, like the picker itself: some like the map quiet. Read when aiming starts.
+  reg("aimHighlight", { ...CLIENT, type: Boolean, default: true });
+
+  /* --- Turn timer ------------------------------------------ */
+  // World scope: the GM sets the pace of the table. Seconds per turn, 0 = off.
+  // Read every tick (see turn-timer.mjs), so a change shows at once.
+  reg("turnTimer", { ...WORLD, type: Number, default: 0, range: { min: 0, max: 600, step: 5 } });
+  reg("turnTimerPlayersOnly", { ...WORLD, type: Boolean, default: true });
 
   // World scope: whether a spell's effect lands on its target by itself is a table
   // rule, and the GM's client is the one that writes it onto creatures players do not own.

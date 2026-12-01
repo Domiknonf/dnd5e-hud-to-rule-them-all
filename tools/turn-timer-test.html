@@ -1,0 +1,31 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Turn timer test</title></head><body>
+<!-- Foundry stubbed just far enough to drive scripts/turn-timer.mjs.
+     Run with: node tools/turn-timer-test.cjs -->
+<div class="hudtra-frame" data-combatant-id="pc">
+<div class="hudtra-turn-timer" hidden><span class="hudtra-turn-timer-value"></span>
+  <button data-action="timerHold"><i class="fa-solid fa-pause"></i></button></div>
+</div>
+<script>
+window.log = [];
+window.clock = 1_000_000;
+window.settings = { turnTimer: 60, turnTimerPlayersOnly: true };
+window.hooks = {};
+window.Hooks = { on: (n, f) => (hooks[n] ??= []).push(f), call: (n, ...a) => (hooks[n] ?? []).forEach(f => f(...a)) };
+window.mkCombat = () => ({
+  id: "c1", started: true, round: 1, turn: 0, flags: {},
+  combatants: [{ id: "pc", name: "Aria", hasPlayerOwner: true, isOwner: true }, { id: "gob", name: "Goblin", hasPlayerOwner: false, isOwner: false }],
+  get combatant() { return this.combatants[this.turn]; },
+  getFlag(scope, key) { return this.flags[scope]?.[key]; },
+  async setFlag(scope, key, value) { (this.flags[scope] ??= {})[key] = structuredClone(value); log.push(["flag", key]); }
+});
+window.game = { combat: mkCombat(), paused: false,
+  user: { isGM: true, isActiveGM: true },
+  time: { get serverTime() { return window.clock; } },
+  settings: { get: (m, k) => settings[k] },
+  i18n: { format: (k, d) => k.split(".").pop() + JSON.stringify(d) } };
+window.ui = { notifications: { warn: m => log.push(["warn", m]) } };
+</script><script type="module">
+import * as TT from "../scripts/turn-timer.mjs";
+window.TT = TT;
+window.ready = true;
+</script></body></html>

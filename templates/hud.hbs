@@ -9,7 +9,7 @@
 {{!-- --hudtra-scale drives the whole bar's em-based sizing (per-user "HUD scale"
      setting); --hudtra-hp-pct feeds the portrait's conic-gradient HP ring. Both are
      presentation-only context fields. --}}
-<div class="hudtra-frame" style="--hudtra-scale: {{scale}}">
+<div class="hudtra-frame" style="--hudtra-scale: {{scale}}"{{#if combatant}} data-combatant-id="{{combatant.id}}"{{/if}}>
 
   {{!-- The collapse handle, at the bar's top edge. Descriptions are no longer a panel
        up here: they are pinned as core tooltips beside the slot they came from (see
@@ -19,6 +19,31 @@
           data-tooltip="dnd5e-hud-to-rule-them-all.toggleBar">
     <i class="fa-solid fa-chevron-down"></i>
   </button>
+
+  {{!-- The turn timer: a bar along the frame's top edge, from the left corner up to
+       the collapse tab, that drains as the turn runs out. Filled and shown by
+       turn-timer.mjs on its own tick, never by a re-render - hidden here, so a turn
+       without a timer leaves the edge clear. --}}
+  {{#if inCombat}}
+  <div class="hudtra-turn-timer" hidden data-tooltip="dnd5e-hud-to-rule-them-all.turnTimer.tooltip">
+    <div class="hudtra-turn-timer-fill"></div>
+    {{!-- The GM's quick controls: hold / run on, and the full time again. The icon of
+         the first is set by turn-timer.mjs, it says what a press does. --}}
+    {{#if isGM}}
+    <span class="hudtra-turn-timer-controls">
+      <button type="button" data-action="timerHold" data-tooltip="dnd5e-hud-to-rule-them-all.turnTimer.hold">
+        <i class="fa-solid fa-pause"></i>
+      </button>
+      <button type="button" data-action="timerReset" data-tooltip="dnd5e-hud-to-rule-them-all.turnTimer.reset">
+        <i class="fa-solid fa-rotate-left"></i>
+      </button>
+    </span>
+    {{/if}}
+    <span class="hudtra-turn-timer-label">
+      <i class="fa-solid fa-hourglass-half"></i><span class="hudtra-turn-timer-value"></span>
+    </span>
+  </div>
+  {{/if}}
 
   {{!-- Category tabs, BG3's row above the hotbar. Each tab narrows the grid; the lit
        one clears it again. Rendered for every creature - a statblock you have never

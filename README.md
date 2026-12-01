@@ -117,6 +117,10 @@ Also most of the other ones just simply don't suit my parties needs, so I'm maki
   Click the card, middle-click the slot again, or switch creature to dismiss it.
 - **Passive features.** Feats with nothing to click (Weapon Mastery, Tactical Shift, …)
   get their own tab as read-only reference cards, out of the hotbar slots entirely.
+- **Turn timer.** A countdown per turn, set by the GM in seconds, as a strip along the
+  bar's top edge that drains as the turn runs out; the last 10 seconds blink red, and
+  when it runs out the player's bar locks until the next turn. The GM can hold and reset
+  it with one click.
 - **Portrait shortcuts.** Click for the character sheet; at 0 HP it turns into a skull
   that rolls a death saving throw, and the label below takes the successes and failures
   as pips — while you are dying, `0/40` says nothing the skull has not already said. The
@@ -168,7 +172,20 @@ enforcement* is on.
 **Content filters** — hide unequipped gear, hide unprepared spells.
 
 **Targeting** (per user) — when you aim on the map: *Always*, *Only when the current
-targets don't fit*, or *Off*, which leaves your targets entirely alone.
+targets don't fit*, or *Off*, which leaves your targets entirely alone. *Highlight
+possible targets while aiming* (per user) turns the glow on and off.
+
+**Turn timer** (GM) — seconds per turn, *0* for off; and whether only player characters'
+turns are timed (default) or the GM's creatures' as well. The countdown is a strip along
+the bar's top edge, from the left corner up to the collapse tab, that drains as the turn
+runs out — the same for everyone in the encounter (a reload mid-turn does not restart
+it). Its last 10 seconds blink red; at *0:00* it stays red, the GM and the creature's
+player get a notice, and **the bar is locked for that player** — greyed out, nothing on it
+can be used — until the next turn or a reset. Ending the turn stays possible; the turn is
+never ended for you, and the GM's own bar is never locked. Pausing the game pauses the
+timer. **The GM holds and resets it** from two buttons at the strip's left end: hold
+stops it until pressed again (a game pause and unpause does not release it), reset gives
+the turn its full time back and lifts the lock.
 
 **Table automations** — Fungal Infestation and Dark One's Blessing, each on its own
 switch; see [Table automations](#table-automations).
@@ -308,6 +325,13 @@ token.
 - **Enter** or a **right-click** confirms (a right-*drag* still pans the map), **Escape**
   cancels and puts your old targets back. Confirming with nothing selected uses the
   ability without a target.
+- **Possible targets glow** softly under the map: red on the enemies of an attack or a
+  harmful spell (a save, damage), green on the allies of a heal or buff — yourself
+  included — and gold on everything that may be picked for anything else. Only tokens
+  you can see, in range and admitted by the ability glow (setting *Highlight possible
+  targets while aiming*, per user).
+- **Invisible creatures** (the *Invisible* condition) neither glow nor can be targeted —
+  except yourself. An area spell still catches them: a Fireball hits what it covers.
 - Targeting the usual way (`T`, shift-`T`, double right-click) is held to the same rules.
 - Clicking another ability on the bar while aiming cancels the first.
 
@@ -433,6 +457,10 @@ QoL, Protection from Evil and Good with and without target data, Bless after sta
 targets, Misty Step, shift-click, Enter / right-click / Escape, refused tokens and
 their reasons, multi-activity items, every targeting override and canvas targeting with `T`. Run it after any change to
 `scripts/targeting.mjs`, `scripts/targeting-config.mjs` or `scripts/effects.mjs`.
+
+`node tools/turn-timer-test.cjs` checks the turn timer the same way: the GM's stamp,
+pausing, the GM's hold and reset, counting without a GM online, the red last ten
+seconds, the notice and the lock when it runs out.
 
 Releases are cut by pushing a tag — the workflow stamps `module.json` and publishes the
 zip:
