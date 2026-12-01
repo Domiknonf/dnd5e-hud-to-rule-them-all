@@ -322,9 +322,9 @@ token.
   attack, out of range, outside the area, one more than the ability takes — is **refused
   with a notification saying why**, and never becomes a target. Hovering it shows the
   reason in the label before you click.
-- **Enter** or a **right-click** confirms (a right-*drag* still pans the map), **Escape**
-  cancels and puts your old targets back. Confirming with nothing selected uses the
-  ability without a target.
+- **Enter** confirms, **Escape** cancels and puts your old targets back. Confirming with
+  nothing selected uses the ability without a target. The right mouse button is left
+  alone, so the map pans with it as always.
 - **Possible targets glow** softly under the map: red on the enemies of an attack or a
   harmful spell (a save, damage), green on the allies of a heal or buff — yourself
   included — and gold on everything that may be picked for anything else. Only tokens
@@ -454,7 +454,7 @@ imports stay acyclic and that the i18n keys line up.
 `node tools/targeting-test.cjs` (needs Playwright with Chromium) drives aiming on the map
 end to end against stubbed Foundry and dnd5e: bar and sheet clicks, with and without Midi
 QoL, Protection from Evil and Good with and without target data, Bless after stale
-targets, Misty Step, shift-click, Enter / right-click / Escape, refused tokens and
+targets, Misty Step, shift-click, Enter / Escape, the right button left to Foundry, refused tokens and
 their reasons, multi-activity items, every targeting override and canvas targeting with `T`. Run it after any change to
 `scripts/targeting.mjs`, `scripts/targeting-config.mjs` or `scripts/effects.mjs`.
 

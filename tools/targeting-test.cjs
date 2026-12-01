@@ -136,11 +136,11 @@ const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.str
   check(`[aim] one target: a click on another moves the aim`, await checked(), ["ally"]);
   check(`[aim] a left click on a token is swallowed (no select/drag)`, await p.evaluate(() => clickTok("gob")), true);
   check(`[aim] a left click on empty ground does nothing`, [await p.evaluate(() => clickAt(1000)), await checked()], [true, ["gob"]]);
-  // right-click: a drag pans the map, a click confirms
-  await p.evaluate(() => clickAt(1000, { button: 2, drag: 40 }));
-  check(`[aim] a right-drag does not confirm`, await p.evaluate(() => [window.done, !!document.getElementById("hudtra-aim")]), [false, true]);
-  await p.evaluate(() => clickAt(1000, { button: 2 })); await p.waitForFunction(() => window.done);
-  check(`[aim] a right-click confirms`, (await L())[0], ["use", "bow", "gob"]);
+  // the right button is Foundry's (panning): it neither confirms nor is swallowed
+  const right = await p.evaluate(() => [clickAt(1000, { button: 2 }), clickTok("ally", { button: 2 })]);
+  check(`[aim] a right-click does not confirm and is left to Foundry`, [right, await p.evaluate(() => [window.done, !!document.getElementById("hudtra-aim")])], [[false, false], [false, true]]);
+  await finish("Enter");
+  check(`[aim] Enter confirms`, (await L())[0], ["use", "bow", "gob"]);
 
   await reset({}); await bar("bless");
   await p.evaluate(() => canvasHover("orc", true));
@@ -153,7 +153,7 @@ const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.str
   await click("gob");
   check(`[aim] touch: beyond 5 ft allowed with a hint`, [await checked(), await p.evaluate(() => log.filter(e => e[0] === "info").map(e => e[1].split("{")[0]))], [["gob"], ["touch"]]);
   await finish("Enter");
-  check(`[aim] Enter confirms`, (await L())[0], ["use", "pfeg", "gob"]);
+  check(`[aim] Enter confirms a touch spell`, (await L())[0], ["use", "pfeg", "gob"]);
 
   await reset({}); await bar("bless"); await finish("Enter");
   check(`[aim] Enter with nothing selected: used without a target`, (await L())[0], ["use", "bless", ""]);
