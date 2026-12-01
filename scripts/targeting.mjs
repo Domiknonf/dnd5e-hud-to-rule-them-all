@@ -339,13 +339,32 @@ export function distanceBetween(a, b) {
   return best;
 }
 
-/** Tokens the user can see and the plan's filter admits, nearest first. */
-function candidates(plan, caster) {
+/**
+ * Whether a token stands for a creature with the Invisible condition. Such a creature
+ * is not offered to aim at (nor lit up) - except the caster itself, who still knows
+ * where they are. Foundry's own vision already hides it from anyone without the means
+ * to see it (Token#visible); this also covers the GM, who sees everything.
+ */
+export function isInvisible(token) {
+  try {
+    return !!(token?.actor?.statuses?.has?.("invisible") || token?.document?.hasStatusEffect?.("invisible"));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Tokens the user can see and the plan's filter admits, nearest first. Invisible
+ * creatures are left out of a pick, but not out of an area (`area`): a Fireball
+ * catches what it covers whether anyone can see it or not.
+ */
+function candidates(plan, caster, { area = false } = {}) {
   if (!canvas?.ready) return [];
   const D = CONST.TOKEN_DISPOSITIONS;
   const own = caster?.document.disposition;
   return canvas.tokens.placeables
     .filter(t => t.actor && t.visible && (!t.document.hidden || game.user.isGM))
+    .filter(t => area || t === caster || !isInvisible(t))
     .filter(t => {
       if (plan.excludeSelf && t === caster) return false;
       if (plan.filter === "ally") return !caster || t === caster || t.document.disposition === own;
@@ -460,7 +479,7 @@ export async function afterUse(activity, plan, results) {
   if (game.modules.get("midi-qol")?.active) return applyToTargets(activity, results);
 
   const caster = casterToken(activity.actor);
-  let inside = candidates(plan, caster)
+  let inside = candidates(plan, caster, { area: true })
     .filter(({ token }) => templates.some(doc => insideTemplate(token, doc)));
   if (plan.fromSelf && !plan.includeSelf) inside = inside.filter(c => c.token !== caster);
 
@@ -599,6 +618,7 @@ class AimSession {
     document.body.append(this.label);
     document.body.classList.add("hudtra-aiming");
     this.drawRange();
+    this.drawGlows();
 
     this.listeners = [
       ["pointerdown", e => this.onPointerDown(e)],
@@ -614,7 +634,8 @@ class AimSession {
     this.hooks = [
       ["targetToken", Hooks.on("targetToken", (...args) => this.onCanvasTarget(...args))],
       ["hoverToken", Hooks.on("hoverToken", (token, hovered) => this.onHover(token, hovered))],
-      ["canvasTearDown", Hooks.on("canvasTearDown", () => this.finish(null))]
+      ["canvasTearDown", Hooks.on("canvasTearDown", () => this.finish(null))],
+      ["refreshToken", Hooks.on("refreshToken", token => this.moveGlow(token))]
     ];
     this.sync();
   }
@@ -627,6 +648,7 @@ class AimSession {
     this.label?.remove();
     document.body.classList.remove("hudtra-aiming");
     this.clearRange();
+    this.clearGlows();
     if (result === null) setTargets(this.before);
     this.resolve(result);
   }
@@ -647,6 +669,7 @@ class AimSession {
     if (!entry) {
       if (this.outside) return R("outside");
       if (!token.actor) return R("notCreature");
+      if (token !== this.caster && isInvisible(token)) return R("invisible");
       if (this.plan.excludeSelf && token === this.caster) return R("self");
       if (this.plan.filter === "ally") return R("ally");
       if (this.plan.filter === "enemy") return R(token === this.caster ? "self" : "enemy");
@@ -831,6 +854,74 @@ class AimSession {
     this.rangeGraphic = null;
   }
 
+  /* ---------------- the glow under the candidates ---------------- */
+
+  /**
+   * Which tokens light up, and in what colour: what this activity is for decides it.
+   * Something harmful (an attack, a save, damage, or an enemies-only override) glows
+   * red on the creatures not on the caster's side; something helpful (a heal, a buff,
+   * an allies-only override) green on those that are, the caster included. Anything
+   * else glows gold on every token that may be picked. Only tokens a click would
+   * accept - in range, admitted by the filter - ever glow.
+   */
+  glowTargets() {
+    const intent = activityIntent(this.activity, this.plan);
+    const color = GLOW_COLORS[intent];
+    const own = this.caster?.document.disposition ?? CONST.TOKEN_DISPOSITIONS.FRIENDLY;
+    const out = [];
+    for (const entry of this.byId.values()) {
+      const { token } = entry;
+      if (this.isOutOfRange(entry)) continue;
+      const allied = token === this.caster || token.document.disposition === own;
+      if (intent === "harm" && allied) continue;
+      if (intent === "help" && !allied) continue;
+      out.push({ token, color });
+    }
+    return out;
+  }
+
+  drawGlows() {
+    this.glows = new Map();
+    const parent = canvas.interface ?? canvas.controls;
+    if (!parent || !globalThis.PIXI || !game.settings.get(MODULE_ID, "aimHighlight")) return;
+    try {
+      for (const { token, color } of this.glowTargets()) {
+        const g = new PIXI.Graphics();
+        g.eventMode = "none";
+        g.hudtraColor = color;
+        g.hudtraTokenId = token.id;
+        paintGlow(g, token, color);
+        parent.addChildAt?.(g, 0) ?? parent.addChild(g);
+        this.glows.set(token.id, g);
+      }
+      // A slow, faint breathing, so the glow reads as "pick me" and not as decoration.
+      const ticker = canvas.app?.ticker;
+      if (ticker && this.glows.size) {
+        const t0 = performance.now();
+        this.pulse = () => {
+          const a = 0.75 + 0.25 * Math.sin((performance.now() - t0) / 450);
+          for (const g of this.glows.values()) g.alpha = a;
+        };
+        ticker.add(this.pulse);
+      }
+    } catch (err) {
+      console.warn(`${MODULE_ID} | could not highlight the targets`, err);
+    }
+  }
+
+  /** A token that moved or changed size while aiming keeps its glow under it. */
+  moveGlow(token) {
+    const g = this.glows?.get(token?.id);
+    if (g && !g.destroyed) paintGlow(g, token, g.hudtraColor);
+  }
+
+  clearGlows() {
+    if (this.pulse) canvas.app?.ticker?.remove(this.pulse);
+    this.pulse = null;
+    for (const g of this.glows?.values() ?? []) g.destroy?.();
+    this.glows = new Map();
+  }
+
   /* ---------------- the label ---------------- */
 
   buildLabel() {
@@ -892,6 +983,45 @@ class AimSession {
 }
 
 const round = n => Math.round(n * 10) / 10;
+
+const GLOW_COLORS = { harm: 0xd83a2e, help: 0x3fbf5a, any: 0xc8a352 };
+
+/** Activity types that hurt whoever they are aimed at, and ones that help them. */
+const HARMFUL_TYPES = new Set(["attack", "damage", "save"]);
+const HELPFUL_TYPES = new Set(["heal", "utility", "enchant"]);
+
+/** "harm", "help" or "any": what an activity does to the creature it is aimed at. */
+export function activityIntent(activity, plan = {}) {
+  if (plan.filter === "enemy") return "harm";
+  if (plan.filter === "ally") return "help";
+  if (HARMFUL_TYPES.has(activity?.type)) return "harm";
+  if (HELPFUL_TYPES.has(activity?.type)) return "help";
+  return "any";
+}
+
+/**
+ * A soft halo around the token: concentric rings fading outwards from its edge,
+ * plus a faint wash under it. Drawn in world units, so it keeps its size with the
+ * zoom, and without a filter, which would cost a render pass per token.
+ */
+function paintGlow(g, token, color) {
+  const w = token.w ?? (token.document.width ?? 1) * canvas.grid.size;
+  const h = token.h ?? (token.document.height ?? 1) * canvas.grid.size;
+  const { x, y } = token.center;
+  const rx = w / 2, ry = h / 2;
+  const spread = Math.min(w, h) * 0.22;
+  const steps = 14;
+  g.clear();
+  g.beginFill(color, 0.12);
+  g.drawEllipse(x, y, rx * 0.92, ry * 0.92);
+  g.endFill();
+  for (let i = 0; i < steps; i++) {
+    const f = i / steps;
+    g.lineStyle(spread / steps + 1, color, 0.42 * (1 - f) ** 2);
+    g.drawEllipse(x, y, rx * 0.92 + spread * f, ry * 0.92 + spread * f);
+  }
+  g.lineStyle(0);
+}
 
 /** Whether a canvas point lies on the token. */
 function contains(token, { x, y }) {

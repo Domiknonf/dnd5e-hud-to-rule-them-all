@@ -308,6 +308,13 @@ token.
 - **Enter** or a **right-click** confirms (a right-*drag* still pans the map), **Escape**
   cancels and puts your old targets back. Confirming with nothing selected uses the
   ability without a target.
+- **Possible targets glow** softly under the map: red on the enemies of an attack or a
+  harmful spell (a save, damage), green on the allies of a heal or buff — yourself
+  included — and gold on everything that may be picked for anything else. Only tokens
+  you can see, in range and admitted by the ability glow (setting *Highlight possible
+  targets while aiming*, per user).
+- **Invisible creatures** (the *Invisible* condition) neither glow nor can be targeted —
+  except yourself. An area spell still catches them: a Fireball hits what it covers.
 - Targeting the usual way (`T`, shift-`T`, double right-click) is held to the same rules.
 - Clicking another ability on the bar while aiming cancels the first.
 

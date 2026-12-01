@@ -69,6 +69,8 @@ export function registerSettings() {
       off:     `${MODULE_ID}.settings.targetPicker.off`
     }
   });
+  // Per user, like the picker itself: some like the map quiet. Read when aiming starts.
+  reg("aimHighlight", { ...CLIENT, type: Boolean, default: true });
 
   // World scope: whether a spell's effect lands on its target by itself is a table
   // rule, and the GM's client is the one that writes it onto creatures players do not own.
