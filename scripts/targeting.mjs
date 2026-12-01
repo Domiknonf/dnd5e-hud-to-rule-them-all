@@ -569,7 +569,9 @@ function templateShape(doc) {
  *   saying why, and never becomes a target;
  * - a label rides above the cursor: "2 / 3 targets selected", who may be picked and
  *   the range, and - while the cursor is over a token that cannot be picked - why not;
- * - Enter or a right-click (one that did not drag the map) confirms, Escape cancels.
+ * - Enter confirms, Escape cancels. Only the keyboard: the right mouse button stays
+ *   Foundry's, which pans the map with it - a right-click that confirmed made every
+ *   pan that started without moving a cast.
  * Targeting on the canvas the usual way (T, double right-click) goes through the same
  * check. Resolves to the chosen token ids ([] when confirmed with none - "without a
  * target") or null for cancel, in which case the targets go back to what they were.
@@ -586,8 +588,6 @@ async function pickTargets({ activity, plan, pool, caster, preselect, outside = 
 /** The aiming session running right now; a new one cancels it. */
 let active = null;
 
-/** Movement in pixels up to which a right-button press is a click, not a map drag. */
-const CLICK_SLOP = 6;
 
 class AimSession {
   constructor({ activity, plan, pool, caster, preselect, outside }) {
@@ -605,7 +605,6 @@ class AimSession {
     this.units = canvas.scene?.grid?.units ?? "";
     this.applying = false;
     this.pending = false;
-    this.rightDown = null;
     this.promise = new Promise(resolve => { this.resolve = resolve; });
     this.start();
   }
@@ -622,9 +621,7 @@ class AimSession {
 
     this.listeners = [
       ["pointerdown", e => this.onPointerDown(e)],
-      ["pointerup", e => this.onPointerUp(e)],
       ["pointermove", e => this.onPointerMove(e)],
-      ["contextmenu", e => this.onContextMenu(e)],
       ["keydown", e => this.onKeyDown(e)]
     ];
     // Capture on window: ahead of Foundry's own canvas and keyboard handling, so a
@@ -746,31 +743,8 @@ class AimSession {
       event.stopImmediatePropagation();
       const token = this.tokenAt(event);
       if (token) this.toggle(token);
-      return;
     }
-    if (event.button === 2) {
-      this.rightDown = { x: event.clientX, y: event.clientY };
-      // Over a token the press is ours (no token HUD); over empty ground it is left
-      // to Foundry, so the map can still be dragged while aiming.
-      if (this.tokenAt(event)) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-      }
-    }
-  }
-
-  onPointerUp(event) {
-    if (event.button !== 2 || !this.rightDown) return;
-    const moved = Math.hypot(event.clientX - this.rightDown.x, event.clientY - this.rightDown.y);
-    this.rightDown = null;
-    if (moved <= CLICK_SLOP && this.onBoard(event)) {
-      event.preventDefault();
-      this.confirm();
-    }
-  }
-
-  onContextMenu(event) {
-    if (this.onBoard(event)) event.preventDefault();
+    // Every other button is left to Foundry: the right one pans the map.
   }
 
   onPointerMove(event) {
