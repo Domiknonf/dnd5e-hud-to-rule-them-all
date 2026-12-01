@@ -962,14 +962,23 @@ const GLOW_COLORS = { harm: 0xd83a2e, help: 0x3fbf5a, any: 0xc8a352 };
 
 /** Activity types that hurt whoever they are aimed at, and ones that help them. */
 const HARMFUL_TYPES = new Set(["attack", "damage", "save"]);
-const HELPFUL_TYPES = new Set(["heal", "utility", "enchant"]);
 
-/** "harm", "help" or "any": what an activity does to the creature it is aimed at. */
+/**
+ * "harm", "help" or "any": what an activity does to the creature it is aimed at -
+ * only where the data says so for certain, and "any" (everyone in range) otherwise.
+ * A "utility" activity is NOT taken for a buff: Bless is one, but Heat Metal's cast
+ * is one too, and lighting up your friends for it was exactly wrong. Reading the
+ * description to tell them apart would be guessing; the neutral glow is not.
+ * Certain:
+ * - an enemies- or allies-only target (the item's own, or the targeting override);
+ * - a "willing creature" target - nobody is willing to be hurt;
+ * - a heal; an attack, a save or a damage roll.
+ */
 export function activityIntent(activity, plan = {}) {
   if (plan.filter === "enemy") return "harm";
-  if (plan.filter === "ally") return "help";
+  if (plan.filter === "ally" || plan.type === "willing") return "help";
+  if (activity?.type === "heal") return "help";
   if (HARMFUL_TYPES.has(activity?.type)) return "harm";
-  if (HELPFUL_TYPES.has(activity?.type)) return "help";
   return "any";
 }
 
