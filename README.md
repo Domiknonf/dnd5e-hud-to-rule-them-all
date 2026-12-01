@@ -94,6 +94,9 @@ Also most of the other ones just simply don't suit my parties needs, so I'm maki
   places; drop it on an empty cell and it moves there, leaving the gap you made on
   purpose intact. Let go outside the bar and it offers to take that button off it. The
   gear dialog has a *Reset order* button that undoes the lot.
+- **Slide the tiles sideways.** When there are more tiles than fit, click and drag on free
+  space — an empty cell, the gaps — to pan them left and right, or use the mouse wheel.
+  Dragging a filled tile still rearranges it.
 - **Category tabs.** *All* leads the strip, then Weapons, Spells, Features, Consumables,
   Gear and Passives — only the ones this creature actually has something in. Clicking the
   lit tab widens the grid again. Passives sit on their own tab rather than filling

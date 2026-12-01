@@ -592,6 +592,13 @@
     scrollbar-width: thin;
     scrollbar-color: var(--hudtra-gold-dark) transparent;
   }
+  /* More tiles than fit: the free space can be grabbed and dragged sideways
+     (CombatHUD#onPanStart). Filled slots keep their own cursor - dragging one
+     rearranges it. */
+  #hud-to-rule-them-all .hudtra-groups.pannable,
+  #hud-to-rule-them-all .hudtra-groups.pannable .hudtra-slot.hudtra-empty { cursor: grab; }
+  #hud-to-rule-them-all .hudtra-groups.panning,
+  #hud-to-rule-them-all .hudtra-groups.panning * { cursor: grabbing !important; user-select: none; }
   /* Keeps a folded group as tall as an unfolded one, so folding the passives away
      doesn't drop the whole bar's height by a row and shift everything under the
      pointer. Two slot rows plus the header line. */
