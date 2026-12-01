@@ -551,6 +551,71 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
     this.element.addEventListener("dragover", this.#onSlotDragOver.bind(this));
     this.element.addEventListener("drop", this.#onSlotDrop.bind(this));
     this.element.addEventListener("dragend", this.#onSlotDragEnd.bind(this));
+
+    // Panning the tiles: click and drag on the grid's free space (an empty slot, the
+    // gaps) slides it sideways, and the mouse wheel does the same. A filled slot is
+    // left out on purpose - dragging one rearranges it (above).
+    this.element.addEventListener("pointerdown", this.#onPanStart.bind(this));
+    this.element.addEventListener("wheel", this.#onWheel.bind(this), { passive: false });
+  }
+
+  /* -------------------------------------------- */
+  /*  Panning the tiles                            */
+  /* -------------------------------------------- */
+
+  /** Pixels a press may move before it counts as a pan rather than a click. */
+  static #PAN_SLOP = 4;
+
+  /** The tile grid, when there is more of it than fits - otherwise null. */
+  #scroller(target) {
+    const el = target?.closest?.(".hudtra-groups");
+    return el && el.scrollWidth > el.clientWidth + 1 ? el : null;
+  }
+
+  #onPanStart(event) {
+    if (event.button !== 0) return;
+    const grid = this.#scroller(event.target);
+    if (!grid) return;
+    // A filled slot is dragged to rearrange, a button is pressed; only free space pans.
+    if (event.target.closest(".hudtra-slot:not(.hudtra-empty), button, a, input")) return;
+    const startX = event.clientX;
+    const startScroll = grid.scrollLeft;
+    let panning = false;
+    const move = (e) => {
+      const dx = e.clientX - startX;
+      if (!panning) {
+        if (Math.abs(dx) < CombatHUD.#PAN_SLOP) return;
+        panning = true;
+        grid.classList.add("panning");
+      }
+      grid.scrollLeft = startScroll - dx;
+    };
+    const end = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      grid.classList.remove("panning");
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+    // No text selection or native image drag while the grid slides.
+    event.preventDefault();
+  }
+
+  /** The wheel over the tiles scrolls them sideways - the only way they can go. */
+  #onWheel(event) {
+    const grid = this.#scroller(event.target);
+    if (!grid || event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+    const before = grid.scrollLeft;
+    grid.scrollLeft += event.deltaY * (event.deltaMode === 1 ? 32 : 1);
+    if (grid.scrollLeft !== before) event.preventDefault();
+  }
+
+  /** Mark the grid as pannable (the grab cursor) when there is more than fits. */
+  #markPannable() {
+    const grid = this.element?.querySelector(".hudtra-groups");
+    grid?.classList.toggle("pannable", grid.scrollWidth > grid.clientWidth + 1);
   }
 
   /* -------------------------------------------- */
@@ -707,6 +772,8 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
     super._onRender(context, options);
     this.element.classList.toggle("collapsed", this.#collapsed);
     updateTimerDisplay();
+    // After layout, so the widths are real.
+    requestAnimationFrame(() => this.#markPannable());
   }
 
   /* -------------------------------------------- */
