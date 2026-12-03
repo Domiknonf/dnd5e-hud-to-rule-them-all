@@ -74,6 +74,12 @@ Also most of the other ones just simply don't suit my parties needs, so I'm maki
 - **Extra Attack.** Several attacks share one action instead of each burning their own,
   with the attacks left in the current action shown on the slot. The Dragonborn's Breath
   Weapon counts as one of those attacks, per the 2024 rules.
+- **One hand, two hands, thrown — chosen on the slot.** A weapon with several ways to
+  attack (a spear, a dagger, a versatile longsword) carries a small badge (`1H`, `2H`,
+  `OH`, `T`) in its top-right corner. Click it, or right-click the slot, to switch. The
+  attack rolls with that mode, so no roll dialog has to ask — including under Midi QoL,
+  which otherwise opens one for every thrown weapon. A melee mode aimed at a creature
+  out of reach but in throwing range is thrown for that attack.
 - **A bar that is always there.** Bottom-anchored hotbar of square icon slots, and not
   tied to combat: it renders whenever there is somebody to show. Starting an encounter
   pulls it up, ending one slides it away, and the handle in the bottom-right corner
