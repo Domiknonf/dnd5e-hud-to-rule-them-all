@@ -797,8 +797,10 @@ class AimSession {
   /* ---------------- the range on the map ---------------- */
 
   /**
-   * The reach of the activity drawn around the caster, in the grid's own measure
-   * where the grid can give it (a square on a 5-5-5 grid), a circle otherwise.
+   * The reach of the activity drawn around the caster. On a square grid the very
+   * spaces a click accepts (reachableCells), outlined along their outer edges - a
+   * 5 ft reach is the 3x3 block around a Medium caster, not a square through the
+   * neighbours' centres. Elsewhere the grid's own circle, or a plain one.
    */
   drawRange() {
     const range = this.plan.range;
@@ -806,15 +808,30 @@ class AimSession {
     if (range == null || !this.caster || !parent || !globalThis.PIXI) return;
     try {
       const px = canvas.dimensions.distancePixels;
-      const radius = range * px;
       const center = this.caster.center;
       const g = new PIXI.Graphics();
-      g.lineStyle(3, 0xc8a352, 0.9);
-      g.beginFill(0xc8a352, 0.06);
-      const points = gridCircle(range, radius);
-      if (points) g.drawPolygon(points.flatMap(p => [center.x + p.x, center.y + p.y]));
-      else g.drawCircle(center.x, center.y, radius + (this.caster.w ?? 0) / 2);
-      g.endFill();
+      const cells = reachableCells(this.caster, range);
+      if (cells) drawCells(g, cells);
+      else {
+        g.lineStyle(3, 0xc8a352, 0.9);
+        g.beginFill(0xc8a352, 0.06);
+        if (canvas.grid.isGridless) {
+          // Out to the caster's edge plus the range, as gridless distances are taken.
+          g.drawCircle(center.x, center.y, range * px + (this.caster.w ?? 0) / 2);
+        } else {
+          // Hex, or a range too long to walk: the grid's own circle out to the far
+          // edge of the last space - half a space past the distance, which is taken
+          // between space centres - plus the caster's own extra size.
+          const far = range + canvas.grid.distance / 2;
+          const radius = far * px + Math.max(0, (this.caster.w ?? 0) - canvas.grid.size) / 2;
+          const points = gridCircle(far, far * px);
+          if (points) {
+            const k = radius / (far * px);
+            g.drawPolygon(points.flatMap(p => [center.x + p.x * k, center.y + p.y * k]));
+          } else g.drawCircle(center.x, center.y, radius);
+        }
+        g.endFill();
+      }
       g.eventMode = "none";
       parent.addChild(g);
       this.rangeGraphic = g;
@@ -1011,6 +1028,65 @@ function contains(token, { x, y }) {
   const b = token.bounds ?? { x: token.x, y: token.y, width: token.w, height: token.h };
   if (typeof b.contains === "function") return b.contains(x, y);
   return x >= b.x && x < b.x + b.width && y >= b.y && y < b.y + b.height;
+}
+
+/** Most cells the exact outline is drawn for; past that the shape is approximated. */
+const MAX_RANGE_CELLS = 6000;
+
+/**
+ * On a square grid: every space within range of the caster, measured exactly the way
+ * a click is checked (distanceBetween: nearest space of the caster to the space, by
+ * the grid's own diagonal rule) - so a token is accepted exactly when one of its
+ * spaces lies inside what is drawn. A Map of "i,j" to { i, j }, or null where this
+ * does not apply (gridless, hex) or the range is too long to walk cell by cell.
+ */
+function reachableCells(caster, range) {
+  const grid = canvas.grid;
+  if (grid.isGridless || grid.isHexagonal || typeof grid.getCenterPoint !== "function"
+    || typeof caster.document?.getOccupiedGridSpaceOffsets !== "function") return null;
+  const own = caster.document.getOccupiedGridSpaceOffsets();
+  if (!own?.length) return null;
+  const reach = Math.ceil(range / grid.distance) + 1;
+  const is = own.map(o => o.i), js = own.map(o => o.j);
+  const [i0, i1] = [Math.min(...is) - reach, Math.max(...is) + reach];
+  const [j0, j1] = [Math.min(...js) - reach, Math.max(...js) + reach];
+  if ((i1 - i0 + 1) * (j1 - j0 + 1) > MAX_RANGE_CELLS) return null;
+  const from = own.map(o => grid.getCenterPoint(o));
+  const cells = new Map();
+  for (let i = i0; i <= i1; i++) {
+    for (let j = j0; j <= j1; j++) {
+      const c = grid.getCenterPoint({ i, j });
+      const d = Math.min(...from.map(p => grid.measurePath([p, c]).distance));
+      if (d <= range + 1e-6) cells.set(`${i},${j}`, { i, j });
+    }
+  }
+  return cells;
+}
+
+/** The spaces as one faintly filled area with a line along its outer edge only. */
+function drawCells(g, cells) {
+  const grid = canvas.grid;
+  const w = grid.sizeX ?? grid.size, h = grid.sizeY ?? grid.size;
+  const topLeft = ({ i, j }) => typeof grid.getTopLeftPoint === "function"
+    ? grid.getTopLeftPoint({ i, j }) : { x: j * w, y: i * h };
+  g.lineStyle(0);
+  g.beginFill(0xc8a352, 0.06);
+  for (const cell of cells.values()) {
+    const { x, y } = topLeft(cell);
+    g.drawRect(x, y, w, h);
+  }
+  g.endFill();
+  // An edge is part of the outline where the neighbour across it is out of reach.
+  g.lineStyle(3, 0xc8a352, 0.9);
+  for (const cell of cells.values()) {
+    const { x, y } = topLeft(cell);
+    const out = (di, dj) => !cells.has(`${cell.i + di},${cell.j + dj}`);
+    if (out(-1, 0)) { g.moveTo(x, y); g.lineTo(x + w, y); }
+    if (out(1, 0)) { g.moveTo(x, y + h); g.lineTo(x + w, y + h); }
+    if (out(0, -1)) { g.moveTo(x, y); g.lineTo(x, y + h); }
+    if (out(0, 1)) { g.moveTo(x + w, y); g.lineTo(x + w, y + h); }
+  }
+  g.hudtraCells = cells.size;
 }
 
 /**

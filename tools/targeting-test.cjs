@@ -228,6 +228,22 @@ const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.str
   await cancel(); await p.evaluate(() => settings.aimHighlight = true);
   check(`[glow] the range ring is cleaned up too`, await p.evaluate(() => canvas.interface.children.length), 0);
 
+  /* ---------------- the range on the map ---------------- */
+  const ring = () => p.evaluate(() => { const g = canvas.interface.children.find(c => !c.hudtraTokenId);
+    if (!g) return null; const xs = g.lines?.map(l => l[0]) ?? [], ys = g.lines?.map(l => l[1]) ?? [];
+    return { cells: g.hudtraCells ?? null, circle: !!g.circle, box: xs.length ? [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] : null }; });
+  await reset({}); await setRule("bow", { range: 5, rangeUnits: "ft" }); await bar("bow");
+  check(`[range] 5 ft around a Medium caster: the 3x3 block, out to the outer edges`, await ring(), { cells: 9, circle: false, box: [-100, -100, 200, 200] });
+  await click("ally");
+  check(`[range] ...and the neighbour inside it is accepted`, await checked(), ["ally"]);
+  await cancel();
+  await reset({}); await setRule("bow", { range: 10, rangeUnits: "ft" }); await bar("bow");
+  check(`[range] 10 ft: 5x5`, (await ring()).cells, 25);
+  await cancel();
+  await reset({}); await setRule("bow", { range: 1000, rangeUnits: "ft" }); await bar("bow");
+  check(`[range] a very long range falls back to the grid's shape, no cell walk`, await ring(), { cells: null, circle: true, box: null });
+  await cancel(); await setRule("bow", {});
+
   /* ---------------- targeting overrides ---------------- */
 
   // Healing Word as it comes from an import: a creature target with no count
