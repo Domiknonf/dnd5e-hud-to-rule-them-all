@@ -303,13 +303,13 @@ function isUsable(item, filters) {
  * degrades to something legible instead of an empty row. Every field is optional
  * - the HUD omits rows it has no value for.
  */
-function detailsFor(activity) {
+function detailsFor(activity, mode = null) {
   if (!activity) return null;
   const labels = activity.labels ?? {};
   const details = {
-    range: labels.range || rangeLabel(activity.range),
+    range: (mode && modeRangeLabel(activity.item, mode)) || labels.range || rangeLabel(activity.range),
     target: labels.target || targetLabel(activity.target),
-    damage: damageLabel(activity)
+    damage: damageLabel(activity, mode)
   };
   for (const k of Object.keys(details)) if (!details[k]) delete details[k];
   return Object.keys(details).length ? details : null;
@@ -338,9 +338,50 @@ function targetLabel(target) {
   return "";
 }
 
-function damageLabel(activity) {
+/**
+ * The range a weapon has in one attack mode: its reach while it stays in the hand,
+ * its throwing range ("20/60 ft") once it leaves it. dnd5e's own label lists both,
+ * which is right for the sheet and wrong for a slot that already says which.
+ */
+function modeRangeLabel(item, mode) {
+  const range = item?.system?.range;
+  if (!range) return "";
+  const units = CONFIG.DND5E?.movementUnits?.[range.units]?.abbreviation ?? range.units ?? "";
+  if (mode.startsWith("thrown") || mode === "ranged") {
+    const { value, long } = range;
+    if (!value) return "";
+    return `${long && long !== value ? `${value}/${long}` : value} ${units}`.trim();
+  }
+  const reach = Number(range.reach) || 5;
+  return `${reach} ${units}`.trim();
+}
+
+/**
+ * The weapon's versatile damage in place of its base damage, the way dnd5e swaps it
+ * for a two-handed attack (AttackActivityData#_processDamagePart): the versatile die
+ * where one is set, else the base die one step up, with the base's count and types.
+ */
+function versatileFormula(item, base) {
+  const v = item?.system?.damage?.versatile;
+  try {
+    const number = v?.number || base.number;
+    const denomination = v?.denomination || base.steppedDenomination?.();
+    if (v?.custom?.enabled && v.custom.formula) return v.custom.formula;
+    if (!number || !denomination) return base.formula;
+    const bonus = v?.bonus || base.bonus;
+    return [`${number}d${denomination}`, bonus].filter(Boolean).join(" + ");
+  } catch {
+    return base.formula;
+  }
+}
+
+function damageLabel(activity, mode = null) {
   const parts = activity?.damage?.parts ?? (activity?.healing ? [activity.healing] : []);
+  const item = activity?.item;
+  const versatile = mode === "twoHanded" && item?.system?.isVersatile;
   return parts.map(p => {
+    const formula = versatile && p?.base ? versatileFormula(item, p) : p?.formula;
+    p = { formula, types: p?.types };
     const types = [...(p?.types ?? [])]
       .map(t => game.i18n.localize(CONFIG.DND5E?.damageTypes?.[t]?.label ?? CONFIG.DND5E?.healingTypes?.[t]?.label ?? t));
     return [p?.formula ?? "", types.join("/")].filter(Boolean).join(" ");
@@ -579,6 +620,7 @@ export function collectActions(actor) {
     // unhelpful default names ("Use", "(free casting)").
     const single = activities.length === 1 ? activities[0] : null;
     const passive = entry.pool === "passive";
+    const badge = passive ? null : modeBadge(item, activities);
 
     buckets[entry.pool].push({
       kind: passive ? "passive" : (single ? "activity" : "item"),
@@ -602,13 +644,15 @@ export function collectActions(actor) {
       uses: usesFor(single, item),
       // One hand, two hands, thrown: chosen on the slot rather than in the roll
       // dialog (attack-modes.mjs). Null for anything with nothing to choose.
-      attackMode: modeBadge(item, activities),
+      attackMode: badge,
       // What its material components cost, for the gold-for-components house rule
       // (materials.mjs). Not on a spell's follow-up activities (Hex's extra damage):
       // those spend no slot and are not charged. The HUD decides whether to show it.
       materials: item.type === "spell" && single?.consumption?.spellSlot !== false
         ? materialCost(item) : null,
-      details: single ? detailsFor(single) : null,
+      // Range and damage as they are in the mode the slot is set to: two hands on a
+      // spear roll its versatile die, a thrown one reaches its throwing range.
+      details: single ? detailsFor(single, badge?.value) : null,
       description: plainDescription(item),
       key: entry.key,
       // Every config key this one button covers. Carried onto the button so the bar's

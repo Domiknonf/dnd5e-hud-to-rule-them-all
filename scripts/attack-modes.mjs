@@ -10,7 +10,7 @@ import { MODULE_ID } from "./const.mjs";
  * So with Midi every spear attack stopped on a dialog about advantage and hands.
  *
  * Here the choice lives on the slot: a small badge in its top-right corner names the
- * mode, a click on the badge (or a right-click on the slot) moves to the next one.
+ * mode, a right-click on the slot moves to the next one.
  * The attack then rolls with that mode and nothing has to ask:
  * - the mode is kept per item in this module's flag, and mirrored into dnd5e's own
  *   "last used" flag so the sheet and dnd5e's dialog preselect it as well;
@@ -117,7 +117,7 @@ export function modeLegendHtml(badge) {
 }
 
 /**
- * Next mode (`step` -1 for the previous one), saved on the item. Also written into
+ * The next mode, saved on the item. Also written into
  * dnd5e's "last used" flag of every attack activity of it, which is what dnd5e's own
  * roll dialog and the sheet start from.
  */

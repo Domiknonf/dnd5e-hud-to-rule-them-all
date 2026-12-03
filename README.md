@@ -76,7 +76,8 @@ Also most of the other ones just simply don't suit my parties needs, so I'm maki
   Weapon counts as one of those attacks, per the 2024 rules.
 - **One hand, two hands, thrown — chosen on the slot.** A weapon with several ways to
   attack (a spear, a dagger, a versatile longsword) carries a small badge (`1H`, `2H`,
-  `OH`, `T`) in its top-right corner. Click it, or right-click the slot, to switch. The
+  `OH`, `T`) in its top-right corner. Right-click the slot to switch; range and damage on its
+  hover card follow the mode (two hands roll the versatile die). The
   attack rolls with that mode, so no roll dialog has to ask — including under Midi QoL,
   which otherwise opens one for every thrown weapon. A melee mode aimed at a creature
   out of reach but in throwing range is thrown for that attack.
