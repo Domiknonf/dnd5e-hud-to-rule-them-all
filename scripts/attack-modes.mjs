@@ -78,19 +78,42 @@ const SHORT = {
   thrown: "T", "thrown-offhand": "TO", ranged: "R"
 };
 
-/** What the slot shows, or null when there is nothing to choose. */
+/**
+ * What the slot shows, or null when there is nothing to choose. `modes` is the
+ * legend: every mode the weapon has, its badge text and dnd5e's own name for it,
+ * with the one in use marked - the slot's hover card lists it (hud.mjs tooltipFor),
+ * because two letters in a corner explain nothing on their own.
+ */
 export function modeBadge(item, activities) {
   if (!hasModeChoice(item, activities)) return null;
   const modes = attackModesOf(item);
   const value = chosenMode(item);
-  const mode = modes.find(m => m.value === value) ?? modes[0];
-  const label = game.i18n.localize(mode.label ?? CONFIG.DND5E?.attackModes?.[value]?.label ?? value);
-  const all = modes.map(m => game.i18n.localize(m.label ?? "")).filter(Boolean).join(" / ");
+  const current = modes.find(m => m.value === value) ?? modes[0];
+  const nameOf = (m) => game.i18n.localize(m.label ?? CONFIG.DND5E?.attackModes?.[m.value]?.label ?? m.value);
+  const shortOf = (m) => SHORT[m.value] ?? nameOf(m).slice(0, 2);
   return {
-    value: mode.value,
-    short: SHORT[mode.value] ?? label.slice(0, 2),
-    hint: game.i18n.format(`${MODULE_ID}.attackMode.hint`, { mode: label, modes: all })
+    value: current.value,
+    short: shortOf(current),
+    label: nameOf(current),
+    modes: modes.map(m => ({ short: shortOf(m), label: nameOf(m), current: m.value === current.value }))
   };
+}
+
+/**
+ * The legend as hover-card HTML, for the slot's card and the badge's own tooltip.
+ * Escaped here: labels come from the system's (or a module's) localisation.
+ */
+export function modeLegendHtml(badge) {
+  if (!badge) return "";
+  const esc = Handlebars.escapeExpression;
+  const rows = badge.modes.map(m =>
+    `<li class="${m.current ? "current" : ""}"><b>${esc(m.short)}</b><span>${esc(m.label)}</span></li>`
+  ).join("");
+  return `<div class="hudtra-tt-modes">`
+    + `<span class="hudtra-tt-modes-title">${esc(game.i18n.localize(`${MODULE_ID}.attackMode.title`))}</span>`
+    + `<ul>${rows}</ul>`
+    + `<p>${esc(game.i18n.localize(`${MODULE_ID}.attackMode.switch`))}</p>`
+    + `</div>`;
 }
 
 /**

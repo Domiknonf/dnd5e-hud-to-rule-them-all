@@ -1209,6 +1209,49 @@
     color: var(--hudtra-gold);
     font-style: italic;
   }
+  /* The attack-mode legend: badge text, dnd5e's name, the mode in use lit. */
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-modes {
+    margin: 0.55em 0 0;
+    padding-top: 0.5em;
+    border-top: 1px solid rgb(200 163 82 / 0.25);
+    font-size: 0.88em;
+  }
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-modes:first-child {
+    margin: 0;
+    padding: 0;
+    border: none;
+  }
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-modes-title { color: var(--hudtra-text-dim); }
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-modes ul {
+    margin: 0.3em 0;
+    padding: 0;
+    list-style: none;
+  }
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-modes li {
+    display: flex;
+    gap: 0.6em;
+    align-items: baseline;
+    color: var(--hudtra-text-dim);
+  }
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-modes li b {
+    min-width: 1.8em;
+    padding: 0 0.2em;
+    border: 1px solid var(--hudtra-gold-dark);
+    border-radius: 0.25em;
+    text-align: center;
+    font-size: 0.85em;
+  }
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-modes li.current { color: var(--hudtra-gold-bright); }
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-modes li.current b {
+    border-color: var(--hudtra-gold-bright);
+    background: rgb(200 163 82 / 0.2);
+  }
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-modes p {
+    margin: 0;
+    color: var(--hudtra-text-dim);
+    font-style: italic;
+    font-size: 0.9em;
+  }
   :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-hint {
     margin: 0.55em 0 0;
     padding-top: 0.5em;

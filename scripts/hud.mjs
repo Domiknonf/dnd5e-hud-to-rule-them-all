@@ -14,7 +14,7 @@ import { openConfig, attackNotice } from "./config-app.mjs";
 import { configTarget, setEntryOrder, setEntryHidden } from "./config.mjs";
 import { showsPurse, wealth, formatCoins } from "./materials.mjs";
 import { useFromBar } from "./targeting.mjs";
-import { cycleMode } from "./attack-modes.mjs";
+import { cycleMode, modeLegendHtml } from "./attack-modes.mjs";
 import { updateTimerDisplay, toggleTimerHold, resetTimer, turnLocked } from "./turn-timer.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
@@ -63,6 +63,7 @@ function tooltipFor(entry, poolLabel) {
     + `<header>${img}<div><span class="hudtra-tt-name">${esc(entry.name)}</span>`
     + (meta ? `<span class="hudtra-tt-meta">${meta}</span>` : "") + `</div></header>`
     + (rows.length ? `<dl class="hudtra-tt-rows">${rows.join("")}</dl>` : "")
+    + modeLegendHtml(entry.attackMode)
     + (entry.description ? `<p class="hudtra-tt-hint">${labels.middleClick}</p>` : "")
     + `</div>`;
 }
@@ -1072,6 +1073,12 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
               }
             }
             const enriched = { ...entry, locked: midAttackSequence && !entry.countsAsAttack, attacksBadge };
+            if (entry.attackMode) {
+              enriched.attackMode = {
+                ...entry.attackMode,
+                tooltipHtml: `<div class="hudtra-tt">${modeLegendHtml(entry.attackMode)}</div>`
+              };
+            }
             enriched.action ??= "use";
             // Carried on the entry rather than read back out of the template's context
             // stack: the slot markup now sits one loop deeper (group -> section -> entry).

@@ -80,6 +80,9 @@ Also most of the other ones just simply don't suit my parties needs, so I'm maki
   attack rolls with that mode, so no roll dialog has to ask — including under Midi QoL,
   which otherwise opens one for every thrown weapon. A melee mode aimed at a creature
   out of reach but in throwing range is thrown for that attack.
+  The slot's hover card lists every mode the weapon has: `1H` one-handed, `2H`
+  two-handed, `OH` off-hand (two-weapon fighting), `T` thrown, `TO` thrown with the off
+  hand, `R` ranged.
 - **A bar that is always there.** Bottom-anchored hotbar of square icon slots, and not
   tied to combat: it renders whenever there is somebody to show. Starting an encounter
   pulls it up, ending one slides it away, and the handle in the bottom-right corner
