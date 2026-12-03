@@ -17,15 +17,11 @@ import { MODULE_ID } from "./const.mjs";
  * - a click on the bar arms the mode for the attack it starts (armMode), and
  *   dnd5e.preRollAttack writes it into the roll and, under Midi QoL, takes back the
  *   dialog Midi opened only to ask about it (applyArmedMode);
- * - a melee mode aimed at a creature out of reach but inside the throwing range is
- *   thrown for that one attack (modeForTargets) - nobody swings a spear at a goblin
- *   twenty feet away.
+ * - the target picker measures the mode's range (modeRange): the reach for a spear
+ *   in the hand, the throwing range for a thrown one.
  */
 
 const FLAG = "attackMode";
-
-/** The modes that hold on to the weapon, and what each becomes when it is thrown. */
-const THROWN_FROM = { oneHanded: "thrown", twoHanded: "thrown", offhand: "thrown-offhand" };
 
 /** How long an armed mode waits for its roll. Midi may wait on targets, reactions... */
 const ARM_TTL = 2 * 60 * 1000;
@@ -135,19 +131,18 @@ export async function cycleMode(item, step = 1) {
 }
 
 /**
- * The mode for one attack at these targets. A melee mode stays a melee mode while
- * every target is within reach (or there is no target, or no distance to go by);
- * past the reach it is thrown instead, if the weapon can be thrown that way.
- * `distances` are in the scene's units, the same ones the weapon's reach is in after
- * dnd5e prepared it.
+ * How far a weapon reaches in one mode, in its own units: the reach while it stays
+ * in the hand, the long throwing range once it leaves it (the far end, attacked at
+ * disadvantage - still a legal target). Null when the weapon says nothing usable.
  */
-export function modeForTargets(item, mode, distances = []) {
-  const thrown = THROWN_FROM[mode];
-  if (!thrown || !distances.length) return mode;
-  if (!attackModesOf(item).some(m => m.value === thrown)) return mode;
-  const reach = Number(item.system?.range?.reach) || canvas?.grid?.distance || 5;
-  const far = distances.some(d => Number.isFinite(d) && d > reach + 1e-6);
-  return far ? thrown : mode;
+export function modeRange(item, mode) {
+  const range = item?.system?.range;
+  if (!range || !mode) return null;
+  if (mode.startsWith("thrown") || mode === "ranged") {
+    const value = Number(range.long) || Number(range.value);
+    return value > 0 ? { value, units: range.units } : null;
+  }
+  return { value: Number(range.reach) || 5, units: range.units };
 }
 
 /** The next attack roll of this item uses `mode` (see applyArmedMode). */
