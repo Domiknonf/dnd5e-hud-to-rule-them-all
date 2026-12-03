@@ -1011,7 +1011,7 @@
     color: var(--hudtra-gold-bright);
   }
   /* How a weapon is used (1H / 2H / thrown), TOP-RIGHT: the only free corner. A
-     control, not a readout - it brightens on hover and a click cycles it. */
+     readout; a right-click on the slot cycles it. */
   #hud-to-rule-them-all .hudtra-mode {
     position: absolute;
     top: 0.1em;
@@ -1026,11 +1026,6 @@
     line-height: 1.1;
     text-align: center;
     color: var(--hudtra-gold-bright);
-    cursor: pointer;
-  }
-  #hud-to-rule-them-all .hudtra-mode:hover {
-    border-color: var(--hudtra-gold-bright);
-    background: rgb(40 30 15 / 0.95);
   }
   #hud-to-rule-them-all .hudtra-mode:is([data-mode="thrown"], [data-mode="thrown-offhand"], [data-mode="ranged"]) {
     color: var(--hudtra-hp-temp);

@@ -229,9 +229,9 @@
                  uses AND stands in for an attack). Just the number - the total is one
                  hover away, and a square wants one glyph. --}}
             {{!-- How the weapon is used - one hand, two hands, thrown - TOP-RIGHT, the
-                 one corner nothing else claims. A click (or a right-click on the slot)
-                 moves to the next mode; the attack then never has to ask. --}}
-            {{#if attackMode}}<span class="hudtra-mode" data-action="attackMode" data-mode="{{attackMode.value}}"
+                 one corner nothing else claims. A right-click on the slot moves to the
+                 next mode; the attack then never has to ask. --}}
+            {{#if attackMode}}<span class="hudtra-mode" data-mode="{{attackMode.value}}"
                   data-tooltip-html="{{attackMode.tooltipHtml}}">{{attackMode.short}}</span>{{/if}}
             {{#if attacksBadge}}<span class="hudtra-attacks">{{attacksBadge.available}}</span>{{/if}}
             {{!-- A priced material component, top-left: the attacks badge is the only
