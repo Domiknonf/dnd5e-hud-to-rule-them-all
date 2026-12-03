@@ -3,6 +3,7 @@ import { applyToTargets } from "./effects.mjs";
 import { entryConfig, entryKey } from "./config.mjs";
 import { cleanTargetRule, editTargetRule } from "./targeting-config.mjs";
 import { isRider } from "./actions.mjs";
+import { armMode, chosenMode, hasModeChoice, isAttack, modeForTargets } from "./attack-modes.mjs";
 
 /**
  * Who an activity is aimed at, read from its own data - dnd5e 5.x keeps it in
@@ -1186,9 +1187,26 @@ export async function useFromBar(doc, event) {
   if (!activity) return;
   const plan = await beforeUse(activity, event);
   if (plan === false) return;
+  armAttackMode(activity);
   const results = await useAimed(activity, { event });
   await afterUse(activity, plan, results);
   return results;
+}
+
+/**
+ * A weapon with several ways to attack (a spear: one hand, two hands, thrown) rolls
+ * with the mode chosen on its slot - or thrown, when that mode is a melee one and a
+ * target stands past the reach (attack-modes.mjs). Set after the picker, so the
+ * targets it measures are the ones this attack goes at.
+ */
+function armAttackMode(activity) {
+  const item = activity?.item;
+  if (!isAttack(activity) || !hasModeChoice(item)) return;
+  const caster = casterToken(activity.actor);
+  const distances = caster
+    ? [...game.user.targets].filter(t => t !== caster).map(t => distanceBetween(caster, t)).filter(d => d != null)
+    : [];
+  armMode(item, modeForTargets(item, chosenMode(item), distances));
 }
 
 /**

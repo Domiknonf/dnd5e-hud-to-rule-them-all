@@ -13,6 +13,7 @@ import { openConfig } from "./config-app.mjs";
 import { getActorConfig } from "./config.mjs";
 import { checkMaterials, payMaterials, decorateUsageDialog } from "./materials.mjs";
 import { interceptUse } from "./targeting.mjs";
+import { applyArmedMode } from "./attack-modes.mjs";
 import { registerAutomations } from "./automation/index.mjs";
 import "./map-markers.mjs";
 import { registerTurnTimer } from "./turn-timer.mjs";
@@ -95,6 +96,12 @@ Hooks.on("dnd5e.activityConsumption", (activity, usageConfig, messageConfig, upd
   payMaterials(activity, usageConfig, updates);
 });
 // ...and says so in dnd5e's casting dialog before anything is spent.
+/**
+ * The attack mode picked on the bar's slot (one hand, two hands, thrown) goes into
+ * the roll, and under Midi QoL the dialog it forced open only to ask for it stays
+ * shut (see attack-modes.mjs).
+ */
+Hooks.on("dnd5e.preRollAttack", applyArmedMode);
 Hooks.on("renderActivityUsageDialog", (app, element) => decorateUsageDialog(app, element));
 
 /**

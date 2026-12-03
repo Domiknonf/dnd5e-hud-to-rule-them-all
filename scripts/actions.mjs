@@ -5,6 +5,7 @@ import {
 } from "./const.mjs";
 import { entryConfig, entryRules, ruleFor, entryKey } from "./config.mjs";
 import { materialCost } from "./materials.mjs";
+import { modeBadge } from "./attack-modes.mjs";
 
 /**
  * In dnd5e 4.x+ the unit of "a thing you do" is an Activity, not an Item.
@@ -599,6 +600,9 @@ export function collectActions(actor) {
         item.system?.method ?? item.system?.preparation?.mode ?? ""
       ),
       uses: usesFor(single, item),
+      // One hand, two hands, thrown: chosen on the slot rather than in the roll
+      // dialog (attack-modes.mjs). Null for anything with nothing to choose.
+      attackMode: modeBadge(item, activities),
       // What its material components cost, for the gold-for-components house rule
       // (materials.mjs). Not on a spell's follow-up activities (Hex's extra damage):
       // those spend no slot and are not charged. The HUD decides whether to show it.

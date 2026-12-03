@@ -14,6 +14,7 @@ import { openConfig, attackNotice } from "./config-app.mjs";
 import { configTarget, setEntryOrder, setEntryHidden } from "./config.mjs";
 import { showsPurse, wealth, formatCoins } from "./materials.mjs";
 import { useFromBar } from "./targeting.mjs";
+import { cycleMode } from "./attack-modes.mjs";
 import { updateTimerDisplay, toggleTimerHold, resetTimer, turnLocked } from "./turn-timer.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
@@ -382,6 +383,8 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
       // handler and right-clicking a pool did nothing at all. Declaring the buttons is
       // the supported way to opt in (foundryvtt/foundryvtt#10704).
       adjustPool: { handler: CombatHUD.#onAdjustPool, buttons: [0, 2] },
+      // The attack-mode badge on a weapon slot: left click forward, right click back.
+      attackMode: { handler: CombatHUD.#onAttackMode, buttons: [0, 2] },
       reset: CombatHUD.#onReset,
       endTurn: CombatHUD.#onEndTurn,
       timerHold: () => toggleTimerHold(),
@@ -547,6 +550,16 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
     // from the persistent root and bound once. No dragleave: dragover fires for the
     // frame around the slots too, which is where the highlight is cleared, and
     // dragend clears whatever is left when the pointer leaves the bar entirely.
+    // Right-click on a weapon slot that offers several attack modes: the next one.
+    // The slot's own action is "use", which answers to the left button only, so the
+    // right one is free; the badge itself is a declared action and handles its own.
+    this.element.addEventListener("contextmenu", event => {
+      if (event.target?.closest?.(".hudtra-mode")) return;
+      const slot = event.target?.closest?.(".hudtra-slot[data-uuid]");
+      if (!slot?.querySelector(".hudtra-mode")) return;
+      CombatHUD.#onAttackMode.call(this, event, slot);
+    });
+
     this.element.addEventListener("dragstart", this.#onSlotDragStart.bind(this));
     this.element.addEventListener("dragover", this.#onSlotDragOver.bind(this));
     this.element.addEventListener("drop", this.#onSlotDrop.bind(this));
@@ -1233,6 +1246,20 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
     return useFromBar(doc, event);
   }
 
+
+  /**
+   * The badge on a weapon slot, or a right-click on such a slot: the next way of
+   * attacking with it (attack-modes.mjs). Saved on the item; the bar redraws from
+   * the item update like after any other change to it.
+   */
+  static async #onAttackMode(event, target) {
+    event.preventDefault();
+    event.stopPropagation();
+    const slot = target.closest(".hudtra-slot[data-uuid]");
+    const doc = slot ? await fromUuid(slot.dataset.uuid) : null;
+    const item = doc?.documentName === "Item" ? doc : doc?.item;
+    if (item) await cycleMode(item, event.button === 2 && target !== slot ? -1 : 1);
+  }
 
   /**
    * Middle click on a slot, or left click on a passive feature: pin dnd5e's own

@@ -1010,6 +1010,31 @@
     text-align: center;
     color: var(--hudtra-gold-bright);
   }
+  /* How a weapon is used (1H / 2H / thrown), TOP-RIGHT: the only free corner. A
+     control, not a readout - it brightens on hover and a click cycles it. */
+  #hud-to-rule-them-all .hudtra-mode {
+    position: absolute;
+    top: 0.1em;
+    right: 0.1em;
+    min-width: 1.3em;
+    padding: 0.1em 0.25em;
+    border: 1px solid var(--hudtra-gold-dark);
+    border-radius: 0.3em;
+    background: rgb(0 0 0 / 0.85);
+    font-size: 0.62em;
+    font-weight: bold;
+    line-height: 1.1;
+    text-align: center;
+    color: var(--hudtra-gold-bright);
+    cursor: pointer;
+  }
+  #hud-to-rule-them-all .hudtra-mode:hover {
+    border-color: var(--hudtra-gold-bright);
+    background: rgb(40 30 15 / 0.95);
+  }
+  #hud-to-rule-them-all .hudtra-mode:is([data-mode="thrown"], [data-mode="thrown-offhand"], [data-mode="ranged"]) {
+    color: var(--hudtra-hp-temp);
+  }
   /* Attacks left inside this action. TOP-LEFT: the cost marker owns bottom-left and
      the gold charge counter owns bottom-right - and one slot really can carry all
      three at once, so none of them may share a corner. A square, because it holds one
