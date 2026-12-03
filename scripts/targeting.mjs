@@ -3,7 +3,7 @@ import { applyToTargets } from "./effects.mjs";
 import { entryConfig, entryKey } from "./config.mjs";
 import { cleanTargetRule, editTargetRule } from "./targeting-config.mjs";
 import { isRider } from "./actions.mjs";
-import { armMode, chosenMode, hasModeChoice, isAttack, modeForTargets } from "./attack-modes.mjs";
+import { armMode, chosenMode, hasModeChoice, isAttack, modeRange } from "./attack-modes.mjs";
 
 /**
  * Who an activity is aimed at, read from its own data - dnd5e 5.x keeps it in
@@ -236,6 +236,12 @@ function filterFor(type) {
  * - any, special, unset: no limit.
  */
 function rangeOf(activity) {
+  // A weapon set to one way of attacking reaches as far as that way does: a spear in
+  // the hand its reach, a thrown one its throwing range (attack-modes.mjs).
+  if (isAttack(activity) && hasModeChoice(activity.item)) {
+    const r = modeRange(activity.item, chosenMode(activity.item));
+    if (r) return { range: toSceneUnits(r.value, r.units), soft: false };
+  }
   const { units, value } = activity.range ?? {};
   if (units === "touch") return { range: canvas?.grid?.distance ?? 5, soft: true };
   if (!(units in (CONFIG.DND5E?.movementUnits ?? {})) || !(Number(value) > 0)) return { range: null };
@@ -1195,18 +1201,12 @@ export async function useFromBar(doc, event) {
 
 /**
  * A weapon with several ways to attack (a spear: one hand, two hands, thrown) rolls
- * with the mode chosen on its slot - or thrown, when that mode is a melee one and a
- * target stands past the reach (attack-modes.mjs). Set after the picker, so the
- * targets it measures are the ones this attack goes at.
+ * with the mode chosen on its slot (attack-modes.mjs).
  */
 function armAttackMode(activity) {
   const item = activity?.item;
   if (!isAttack(activity) || !hasModeChoice(item)) return;
-  const caster = casterToken(activity.actor);
-  const distances = caster
-    ? [...game.user.targets].filter(t => t !== caster).map(t => distanceBetween(caster, t)).filter(d => d != null)
-    : [];
-  armMode(item, modeForTargets(item, chosenMode(item), distances));
+  armMode(item, chosenMode(item));
 }
 
 /**

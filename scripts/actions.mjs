@@ -5,7 +5,7 @@ import {
 } from "./const.mjs";
 import { entryConfig, entryRules, ruleFor, entryKey } from "./config.mjs";
 import { materialCost } from "./materials.mjs";
-import { modeBadge } from "./attack-modes.mjs";
+import { modeBadge, modeRange } from "./attack-modes.mjs";
 
 /**
  * In dnd5e 4.x+ the unit of "a thing you do" is an Activity, not an Item.
@@ -352,8 +352,7 @@ function modeRangeLabel(item, mode) {
     if (!value) return "";
     return `${long && long !== value ? `${value}/${long}` : value} ${units}`.trim();
   }
-  const reach = Number(range.reach) || 5;
-  return `${reach} ${units}`.trim();
+  return `${modeRange(item, mode)?.value ?? 5} ${units}`.trim();
 }
 
 /**

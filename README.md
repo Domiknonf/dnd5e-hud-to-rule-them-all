@@ -79,8 +79,8 @@ Also most of the other ones just simply don't suit my parties needs, so I'm maki
   `OH`, `T`) in its top-right corner. Right-click the slot to switch; range and damage on its
   hover card follow the mode (two hands roll the versatile die). The
   attack rolls with that mode, so no roll dialog has to ask — including under Midi QoL,
-  which otherwise opens one for every thrown weapon. A melee mode aimed at a creature
-  out of reach but in throwing range is thrown for that attack.
+  which otherwise opens one for every thrown weapon. The target picker measures the
+  mode's range: the reach in the hand, the throwing range when thrown.
   The slot's hover card lists every mode the weapon has: `1H` one-handed, `2H`
   two-handed, `OH` off-hand (two-weapon fighting), `T` thrown, `TO` thrown with the off
   hand, `R` ranged.
