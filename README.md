@@ -135,7 +135,7 @@ Also most of the other ones just simply don't suit my parties needs, so I'm maki
   never slides the buttons out from under your pointer.
 - **Room for the grid on smaller screens.** Where the bar gets narrow it tightens
   instead of giving up slots: the tiles drop their words and then their names, the tabs
-  fold down to icon and count, the turn ring shrinks to its icon. A one-row bar keeps
+  fold down to icon and count, the turn ring gets a step smaller. A one-row bar keeps
   its tiles to shape and pips, since there the slots in that row are all the room there
   is. Everything that goes is still on the hover.
 - **Descriptions, pinned.** Middle-click any slot (or left-click a passive) to pin
@@ -146,7 +146,8 @@ Also most of the other ones just simply don't suit my parties needs, so I'm maki
   get their own tab as read-only reference cards, out of the hotbar slots entirely.
 - **Whose turn it is, at the right end.** The turn ring under the round number is your
   *End turn* button on your turn; on everybody else's it shows who is acting — their
-  portrait, or an hourglass while that creature is hidden from you.
+  portrait, or an hourglass while that creature is hidden from you. It is as big as the
+  bar's height allows: the more rows, the bigger the ring.
 - **Turn timer.** A countdown per turn, set by the GM in seconds, as a ring around the
   turn button that drains as the turn runs out; the last 10 seconds blink red, and when
   it runs out the player's bar locks until the next turn. The GM can hold and reset it
