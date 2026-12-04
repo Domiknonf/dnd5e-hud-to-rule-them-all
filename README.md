@@ -158,7 +158,9 @@ Also most of the other ones just simply don't suit my parties needs, so I'm maki
   said. The bar under it is the HP gauge, green running into red as it empties, with
   temporary hit points as a cyan stripe along its top; the portrait's rim turns cyan
   while the creature carries them, and the amount rides beside `value/max` as a `+7`,
-  because temp HP sits on top of `value/max` rather than being part of it.
+  because temp HP sits on top of `value/max` rather than being part of it. Like the
+  turn ring, the portrait grows with the bar: bigger from two rows up, with room for a
+  long name to take a third line beside it.
 
 ## Compatibility
 

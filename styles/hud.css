@@ -327,11 +327,26 @@
   /* ================================================================
      WHO - portrait, name, armour class, hit points
      ================================================================ */
+  /* The portrait is as big as the bar's height allows, like the turn ring: a one-row
+     bar is exactly as tall as this block, so there it stays small; from two rows up
+     there is height to spare. The name column beside a bigger portrait is a little
+     narrower but one line taller, so a long name loses nothing. */
+  #hud-to-rule-them-all .hudtra-frame {
+    --hudtra-portrait: 4.6em;
+    --hudtra-ident-w: 4.9em;
+    --hudtra-name-lines: 3;
+  }
+  #hud-to-rule-them-all .hudtra-frame[data-rows="1"] {
+    --hudtra-portrait: 3.3em;
+    --hudtra-ident-w: 5.6em;
+    --hudtra-name-lines: 2;
+  }
+  #hud-to-rule-them-all .hudtra-frame:is([data-rows="3"], [data-rows="4"]) { --hudtra-portrait: 5.6em; }
   #hud-to-rule-them-all .hudtra-char {
-    flex: 0 0 9.4em;
+    flex: 0 0 calc(var(--hudtra-portrait) + 0.5em + var(--hudtra-ident-w));
     min-width: 0;
     display: grid;
-    grid-template-columns: 3.3em minmax(0, 1fr);
+    grid-template-columns: var(--hudtra-portrait) minmax(0, 1fr);
     grid-template-areas:
       "portrait ident"
       "hp       hp"
@@ -346,10 +361,10 @@
   #hud-to-rule-them-all .hudtra-portrait-ring {
     grid-area: portrait;
     position: relative;
-    width: 3.3em;
-    height: 3.3em;
+    width: var(--hudtra-portrait);
+    height: var(--hudtra-portrait);
     padding: 0.14em;
-    border-radius: 0.8em;
+    border-radius: calc(var(--hudtra-portrait) * 0.24);
     background: var(--hudtra-bg-2);
     box-shadow: inset 0 0 0 1px var(--hudtra-line-2);
   }
@@ -370,7 +385,7 @@
     display: block;
     width: 100%;
     height: 100%;
-    border-radius: 0.66em;
+    border-radius: calc(var(--hudtra-portrait) * 0.2);
     overflow: hidden;
   }
   #hud-to-rule-them-all .hudtra-portrait {
@@ -383,15 +398,19 @@
   }
   #hud-to-rule-them-all .hudtra-portrait-btn:hover .hudtra-portrait { filter: brightness(1.15); }
 
-  /* 0 HP: skull over the portrait; clicking it rolls a death save for PCs. */
+  /* 0 HP: skull over the portrait; clicking it rolls a death save for PCs.
+     --fa-display, not only display: Font Awesome sets every icon's display from
+     outside any cascade layer, which beats ours, and reads it from --fa-display. An
+     icon that centres its own glyph has to say so there, or the glyph sits at the top. */
   #hud-to-rule-them-all .hudtra-skull {
     position: absolute;
     inset: 0;
     display: grid;
+    --fa-display: grid;
     place-items: center;
     background: rgb(15 20 25 / 0.62);
     color: var(--hudtra-text);
-    font-size: 1.5em;
+    font-size: calc(var(--hudtra-portrait) * 0.45);
     text-shadow: 0 0 6px #000;
   }
   #hud-to-rule-them-all .hudtra-portrait-ring.dying .hudtra-portrait-btn:hover .hudtra-skull {
@@ -407,12 +426,12 @@
     align-items: flex-start;
     gap: 0.35em;
   }
-  /* Two lines before it gives up: a column this narrow would cut most names after
-     the first word otherwise. */
+  /* Two lines before it gives up (three beside a bigger portrait): a column this
+     narrow would cut most names after the first word otherwise. */
   #hud-to-rule-them-all .hudtra-name {
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: var(--hudtra-name-lines, 2);
     max-width: 100%;
     overflow: hidden;
     overflow-wrap: anywhere;
@@ -1048,6 +1067,7 @@
     position: absolute;
     inset: 0;
     display: grid;
+    --fa-display: grid; /* see .hudtra-skull */
     place-items: center;
     background: rgb(15 20 25 / 0.4);
     color: var(--hudtra-text-2);
@@ -1184,6 +1204,7 @@
     top: -0.45em;
     right: -0.45em;
     display: flex;
+    --fa-display: flex; /* see .hudtra-skull */
     align-items: center;
     justify-content: center;
     width: 1.2em;
@@ -1457,17 +1478,14 @@
      button and the hairlines cost nothing; on a laptop at the default scale they would
      cost a third of the slots that fit without panning. So below this width the
      chrome gives the room back instead: the tiles keep their name and pips and lose
-     the words (which their tooltip still says), End Turn keeps its icon, the
-     columns move closer. Measured in em, so it is the same decision at every scale. */
+     the words (which their tooltip still says), the turn ring gets a step smaller,
+     the columns move closer. Measured in em, so it is the same decision at every scale. */
   @container hudtra-frame (max-width: 80em) {
     #hud-to-rule-them-all .hudtra-main { gap: 0.45em; }
     #hud-to-rule-them-all .hudtra-main > :is(.hudtra-economy, .hudtra-board, .hudtra-side) { padding-left: 0.45em; }
-    #hud-to-rule-them-all .hudtra-char {
-      flex-basis: 7.9em;
-      grid-template-columns: 3.1em minmax(0, 1fr);
-      column-gap: 0.5em;
-    }
-    #hud-to-rule-them-all .hudtra-portrait-ring { width: 3.1em; height: 3.1em; }
+    #hud-to-rule-them-all .hudtra-char { --hudtra-portrait: 4em; --hudtra-ident-w: 4em; }
+    #hud-to-rule-them-all .hudtra-frame[data-rows="1"] .hudtra-char { --hudtra-portrait: 3.1em; --hudtra-ident-w: 4.3em; }
+    #hud-to-rule-them-all .hudtra-frame:is([data-rows="3"], [data-rows="4"]) .hudtra-char { --hudtra-portrait: 4.8em; }
     #hud-to-rule-them-all .hudtra-name { font-size: 0.9em; }
     #hud-to-rule-them-all .hudtra-hp-value { font-size: 1.5em; }
     #hud-to-rule-them-all .hudtra-pool {
@@ -1491,6 +1509,14 @@
       gap: 0.45em;
     }
     #hud-to-rule-them-all .hudtra-pool-name { display: none; }
+    /* With two rows the slot grid has nothing left to give at this width, so the
+       portrait stays small there; a taller bar still has the height for it. */
+    #hud-to-rule-them-all .hudtra-char { --hudtra-portrait: 3.1em; --hudtra-ident-w: 4.3em; --hudtra-name-lines: 2; }
+    #hud-to-rule-them-all .hudtra-frame:is([data-rows="3"], [data-rows="4"]) .hudtra-char {
+      --hudtra-portrait: 4em;
+      --hudtra-ident-w: 4em;
+      --hudtra-name-lines: 3;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
