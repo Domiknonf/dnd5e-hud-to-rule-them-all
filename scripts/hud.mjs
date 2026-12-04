@@ -59,13 +59,32 @@ function tooltipFor(entry, poolLabel) {
   if (entry.goldBadge) row("materials", entry.goldBadge.hint);
   if (entry.uses) row("uses", `${entry.uses.value}/${entry.uses.max}`);
   if (entry.attacksBadge) rows.push(`<div class="hudtra-tt-row"><dd class="hudtra-tt-attacks">${esc(entry.attacksBadge.hint)}</dd></div>`);
-  return `<div class="hudtra-tt">`
+  // The pool rides along so the card can wear its colour, like the slot's marker.
+  return `<div class="hudtra-tt" data-pool="${esc(entry.pool ?? "")}">`
     + `<header>${img}<div><span class="hudtra-tt-name">${esc(entry.name)}</span>`
     + (meta ? `<span class="hudtra-tt-meta">${meta}</span>` : "") + `</div></header>`
     + (rows.length ? `<dl class="hudtra-tt-rows">${rows.join("")}</dl>` : "")
     + modeLegendHtml(entry.attackMode)
     + (entry.description ? `<p class="hudtra-tt-hint">${labels.middleClick}</p>` : "")
     + `</div>`;
+}
+
+/**
+ * What a pool tile says in words, beside its pips. The pips already count; the words
+ * are for what pips cannot draw - an action spent on attacking that still owes attacks,
+ * a pool barred by a condition, one closed by Slow's "one or the other".
+ */
+function poolState({ max, left, out, condition, conditions, attacksLeft }) {
+  const say = (key, data) => data
+    ? game.i18n.format(`${MODULE_ID}.pool.state.${key}`, data)
+    : game.i18n.localize(`${MODULE_ID}.pool.state.${key}`);
+  if (out) {
+    if (!condition) return say("closed");
+    return conditions.length ? conditions.join(", ") : say("barred");
+  }
+  if (attacksLeft > 0) return say(attacksLeft === 1 ? "attack" : "attacks", { n: attacksLeft });
+  if (left <= 0) return say("used");
+  return max > 1 ? say("left", { left, max }) : say("ready");
 }
 
 /**
@@ -824,7 +843,7 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
     // it, because that is where dnd5e's own card CSS expects them - a wrapper gets
     // the colours and none of the layout. `hudtra-tooltip` comes OFF for the same
     // reason: the slot sits under a data-tooltip-class, and inheriting it would
-    // repaint dnd5e's card in the bar's leather - and would put the card in the set
+    // repaint dnd5e's card in the bar's own colours - and would put the card in the set
     // the next middle click dismisses.
     this.#dressCard(tips.tooltip, card);
     const locked = tips.lockTooltip?.();
@@ -997,15 +1016,23 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
         // Shown while the coupling is merely PENDING - once it has bitten, the pool
         // is drawn as barred and saying "one of these two" as well would be noise.
         const linked = coupled.has(key) && !out;
+        const left = out ? 0 : Math.max(0, max - used);
+        // The action is spent, but on the Attack action, and Extra Attack still owes
+        // attacks: the tile says so in words, because the pips alone read "used".
+        const attacksLeft = key === "action" && !out && left <= 0 ? (econ.attacksLeft ?? 0) : 0;
         return {
           key,
           icon: def.icon,
           label: game.i18n.localize(`${MODULE_ID}.pool.${key}`),
+          short: game.i18n.localize(`${MODULE_ID}.pool.short.${key}`),
           max,
           used,
-          left: out ? 0 : max - used,
+          left,
           blocked: out,
           coupled: linked,
+          attacking: attacksLeft > 0,
+          spent: !out && left <= 0 && attacksLeft <= 0,
+          state: poolState({ max, left, out, condition: blocked.has(key), conditions, attacksLeft }),
           // The GM may correct any pool by hand; nobody else gets the control, so
           // nobody else gets the hint promising it either.
           adjustable: game.user.isGM,
@@ -1070,7 +1097,15 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
                 };
               }
             }
-            const enriched = { ...entry, locked: midAttackSequence && !entry.countsAsAttack, attacksBadge };
+            const enriched = {
+              ...entry,
+              locked: midAttackSequence && !entry.countsAsAttack,
+              // The other half of the same moment: what the rest of the Attack action
+              // can still be spent on. Ringed in the action's colour, so the few live
+              // slots stand out from the padlocked rest.
+              chained: midAttackSequence && !!entry.countsAsAttack,
+              attacksBadge
+            };
             if (entry.attackMode) {
               enriched.attackMode = {
                 ...entry.attackMode,
@@ -1172,6 +1207,23 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
       })
       : "";
     const hpPct = hp?.max > 0 ? Math.round(100 * Math.clamp(hp.value, 0, hp.max) / hp.max) : 0;
+    // The temp HP bar laid over the HP bar, as a share of the maximum. Capped: a buffer
+    // larger than the whole pool still only fills the bar once.
+    const tempPct = hp?.max > 0 ? Math.min(100, Math.round(100 * tempHp / hp.max)) : 0;
+
+    // THE TURN DIAL. End Turn in its middle when this is the creature's turn and this
+    // user may end it - the same two conditions the button always had. Otherwise the
+    // middle says whose turn it is, which nothing on the bar said before. A combatant
+    // the tracker hides from this user stays hidden here as well.
+    const canEndTurn = isMyTurn && this.#editable;
+    const current = inCombat && !canEndTurn ? game.combat?.combatant ?? null : null;
+    const shown = current && (current.visible ?? !current.hidden);
+    const turnOf = !current ? null : shown
+      ? {
+        img: current.img ?? current.token?.texture?.src ?? current.actor?.img ?? null,
+        tooltip: game.i18n.format(`${MODULE_ID}.turnOf`, { name: current.name ?? "" })
+      }
+      : { img: null, tooltip: game.i18n.localize(`${MODULE_ID}.turnOfHidden`) };
 
     // A level-up can change what the detection would suggest without changing
     // anything visible in the bar (Extra Attack adds no new entry), so a new
@@ -1194,8 +1246,9 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
       img: combatant?.img ?? actor?.img,
       hp,
       // Presentation-only fields: the CSS scales the whole bar off --hudtra-scale
-      // and draws the portrait's HP ring from --hudtra-hp-pct.
+      // and draws the HP bar from --hudtra-hp-pct, its temp stripe from --hudtra-temp-pct.
       hpPct,
+      tempPct,
       tempHp,
       tempTooltip: game.i18n.format(`${MODULE_ID}.tempHp`, { value: tempHp }),
       deathSaves,
@@ -1229,7 +1282,9 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
       configTooltip: notice
         ? game.i18n.format(`${MODULE_ID}.config.notice.gear`, notice)
         : game.i18n.localize(`${MODULE_ID}.config.open`),
-      editable: this.#editable
+      editable: this.#editable,
+      canEndTurn,
+      turnOf
     };
   }
 
