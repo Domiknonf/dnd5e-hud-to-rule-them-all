@@ -325,22 +325,18 @@
   }
 
   /* ================================================================
-     WHO - portrait, name, armour class, hit points
+     WHO - the token, armour class, hit points
      ================================================================ */
   /* The portrait is as big as the bar's height allows, like the turn ring: a one-row
      bar is exactly as tall as this block, so there it stays small; from two rows up
-     there is height to spare. The name column beside a bigger portrait is a little
-     narrower but one line taller, so a long name loses nothing. */
+     there is height to spare. Beside it one narrow column - the hit points over the
+     armour class and the temp HP - and the bar under both. No name: the token says
+     who this is, and the portrait's tooltip says it in words. */
   #hud-to-rule-them-all .hudtra-frame {
     --hudtra-portrait: 4.6em;
-    --hudtra-ident-w: 4.9em;
-    --hudtra-name-lines: 3;
+    --hudtra-ident-w: 4.7em;
   }
-  #hud-to-rule-them-all .hudtra-frame[data-rows="1"] {
-    --hudtra-portrait: 3.3em;
-    --hudtra-ident-w: 5.6em;
-    --hudtra-name-lines: 2;
-  }
+  #hud-to-rule-them-all .hudtra-frame[data-rows="1"] { --hudtra-portrait: 3.3em; }
   #hud-to-rule-them-all .hudtra-frame:is([data-rows="3"], [data-rows="4"]) { --hudtra-portrait: 5.6em; }
   #hud-to-rule-them-all .hudtra-char {
     flex: 0 0 calc(var(--hudtra-portrait) + 0.5em + var(--hudtra-ident-w));
@@ -348,23 +344,30 @@
     display: grid;
     grid-template-columns: var(--hudtra-portrait) minmax(0, 1fr);
     grid-template-areas:
-      "portrait ident"
-      "hp       hp"
-      "bar      bar";
+      "portrait hp"
+      "portrait chips"
+      "bar      bar"
+      "tools    tools";
     align-content: center;
-    gap: 0.45em 0.5em;
+    gap: 0.3em 0.5em;
+  }
+  /* A one-row bar has no height for the tools down here (see the tools' own rules). */
+  #hud-to-rule-them-all .hudtra-frame[data-rows="1"] .hudtra-char {
+    grid-template-areas:
+      "portrait hp"
+      "portrait chips"
+      "bar      bar";
   }
 
-  /* A rounded square rather than the old ring: the hit points have a bar of their
-     own now, so the frame is free to say the two things a glance needs from it -
-     shielded (temp HP) and dying. */
+  /* A circle, like the token it shows. Its rim says the two things a glance needs
+     from it - shielded (temp HP) and dying; the hit points have a bar of their own. */
   #hud-to-rule-them-all .hudtra-portrait-ring {
     grid-area: portrait;
     position: relative;
     width: var(--hudtra-portrait);
     height: var(--hudtra-portrait);
     padding: 0.14em;
-    border-radius: calc(var(--hudtra-portrait) * 0.24);
+    border-radius: 50%;
     background: var(--hudtra-bg-2);
     box-shadow: inset 0 0 0 1px var(--hudtra-line-2);
   }
@@ -385,7 +388,7 @@
     display: block;
     width: 100%;
     height: 100%;
-    border-radius: calc(var(--hudtra-portrait) * 0.2);
+    border-radius: 50%;
     overflow: hidden;
   }
   #hud-to-rule-them-all .hudtra-portrait {
@@ -417,48 +420,16 @@
     color: var(--hudtra-danger);
   }
 
-  #hud-to-rule-them-all .hudtra-ident {
-    grid-area: ident;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: flex-start;
-    gap: 0.35em;
-  }
-  /* Two lines before it gives up (three beside a bigger portrait): a column this
-     narrow would cut most names after the first word otherwise. */
-  #hud-to-rule-them-all .hudtra-name {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: var(--hudtra-name-lines, 2);
-    max-width: 100%;
-    overflow: hidden;
-    overflow-wrap: anywhere;
-    font: 600 0.98em/1.12 var(--hudtra-font-num);
-    color: var(--hudtra-text);
-  }
-  #hud-to-rule-them-all .hudtra-ac {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35em;
-    padding: 0.24em 0.5em;
-    border-radius: 0.45em;
-    background: var(--hudtra-bg-2);
-    box-shadow: inset 0 0 0 1px var(--hudtra-line);
-    font: 600 0.78em/1 var(--hudtra-font-num);
-    color: var(--hudtra-text);
-    white-space: nowrap;
-  }
-  #hud-to-rule-them-all .hudtra-ac i { font-size: 0.92em; color: var(--hudtra-text-dim); }
-
-  /* The number you read. Big, because it is the one a player checks every turn. */
+  /* The number you read. Big, because it is the one a player checks every turn - a
+     step smaller from five digits on, so a dragon's fits the same column. It meets the
+     chips in the middle of the portrait's height. */
   #hud-to-rule-them-all .hudtra-hp-label {
     grid-area: hp;
+    align-self: end;
     min-width: 0;
     display: flex;
     align-items: baseline;
-    gap: 0.15em;
+    gap: 0.12em;
     font-family: var(--hudtra-font-num);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -469,23 +440,46 @@
     line-height: 0.9;
     letter-spacing: -0.01em;
   }
+  #hud-to-rule-them-all .hudtra-hp-label.wide .hudtra-hp-value { font-size: 1.4em; }
   #hud-to-rule-them-all .hudtra-hp-max {
-    font-size: 0.95em;
+    font-size: 0.9em;
     font-weight: 500;
     color: var(--hudtra-text-dim);
   }
+
+  /* Armour class and temp HP, side by side under the number. */
+  #hud-to-rule-them-all .hudtra-chips {
+    grid-area: chips;
+    align-self: start;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.3em;
+  }
+  #hud-to-rule-them-all .hudtra-chips:not(:has(*)) { display: none; }
+  #hud-to-rule-them-all .hudtra-ac {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    padding: 0.26em 0.5em;
+    border-radius: 0.45em;
+    background: var(--hudtra-bg-2);
+    box-shadow: inset 0 0 0 1px var(--hudtra-line);
+    font: 600 0.78em/1 var(--hudtra-font-num);
+    color: var(--hudtra-text);
+    white-space: nowrap;
+  }
+  #hud-to-rule-them-all .hudtra-ac i { font-size: 0.92em; color: var(--hudtra-text-dim); }
   /* The shield's own number. A `+` and a chip of its own, because temp HP sits ON TOP
      of value/max rather than being part of it; the same cyan as its stripe on the bar
      and the portrait's rim, so the three read as one thing. */
   #hud-to-rule-them-all .hudtra-temp {
-    align-self: center;
-    margin-left: auto;
-    padding: 0.22em 0.5em;
+    padding: 0.26em 0.5em;
     border-radius: 999px;
     background: color-mix(in srgb, var(--hudtra-hp-temp) 13%, transparent);
     color: var(--hudtra-hp-temp);
-    font-size: 0.78em;
-    font-weight: 600;
+    font: 600 0.78em/1 var(--hudtra-font-num);
+    white-space: nowrap;
   }
 
   /* The bar you glance at. Green down to three quarters, then it slides through
@@ -496,6 +490,7 @@
     position: relative;
     display: block;
     height: 0.5em;
+    margin-top: 0.2em;
     border-radius: 999px;
     background: var(--hudtra-bg-3);
     overflow: hidden;
@@ -528,16 +523,13 @@
 
   /* DEATH SAVES TAKE THE NUMBER'S PLACE while dying: at 0 HP the number says nothing
      anybody needs, and the saves are the only live information left. Successes green,
-     failures red, per the sheet's own convention; the gap between the two groups is
-     wider than the one inside either, because colour alone is not enough. */
-  #hud-to-rule-them-all .hudtra-hp-label.saves {
-    align-items: center;
-    min-height: 1.6em;
-  }
+     failures red, per the sheet's own convention - and on a line each, successes on
+     top, because colour alone is not enough and the column is too narrow for six. */
+  #hud-to-rule-them-all .hudtra-hp-label.saves { align-items: center; }
   #hud-to-rule-them-all .hudtra-death {
     display: flex;
-    align-items: center;
-    gap: 0.75em;
+    flex-direction: column;
+    gap: 0.28em;
   }
   #hud-to-rule-them-all .hudtra-death-group {
     display: flex;
@@ -717,6 +709,18 @@
     border-color: var(--hudtra-slot-c);
     box-shadow: 0 0 0 0.14em color-mix(in srgb, var(--hudtra-slot-c) 30%, transparent);
   }
+  /* And the other way round, as game hotbars do it: pointing at a slot lights the
+     tile of the pool it would spend, so the cost is seen before the click. A pool
+     that is already gone (spent, or barred) lights up red instead - "this needs your
+     bonus action, and you have none left". */
+  #hud-to-rule-them-all .hudtra-frame:has(.hudtra-slot[data-type="action"]:hover) .hudtra-pool[data-pool="action"],
+  #hud-to-rule-them-all .hudtra-frame:has(.hudtra-slot[data-type="bonus"]:hover) .hudtra-pool[data-pool="bonus"],
+  #hud-to-rule-them-all .hudtra-frame:has(.hudtra-slot[data-type="reaction"]:hover) .hudtra-pool[data-pool="reaction"],
+  #hud-to-rule-them-all .hudtra-frame:has(.hudtra-slot[data-type="legendary"]:hover) .hudtra-pool[data-pool="legendary"] {
+    border-color: var(--hudtra-cost-c, var(--hudtra-pool-c));
+    box-shadow: 0 0 0 0.14em color-mix(in srgb, var(--hudtra-cost-c, var(--hudtra-pool-c)) 30%, transparent);
+  }
+  #hud-to-rule-them-all .hudtra-pool:is(.spent, .blocked) { --hudtra-cost-c: var(--hudtra-danger); }
 
   /* ---- spell slots, beside the tiles ----
      BESIDE, not under, and in columns: stacked, nine levels of slots are taller than
@@ -816,23 +820,25 @@
   }
 
   /* BG3's row of category buttons, on top of the grid they narrow. A lens, not an
-     arrangement: clicking one packs the grid down to that category. */
+     arrangement: clicking one packs the grid down to that category. Words and a count,
+     nothing else - the strip reads as text, not as a second row of icons over the
+     icons below it. */
   #hud-to-rule-them-all .hudtra-tabs {
     flex: 1 1 0;
     min-width: 0;
     display: flex;
-    flex-wrap: wrap;
     gap: 0.25em;
-    /* The tabs measure the room they are left beside the tools, not the screen: see
-       the label rules below. */
+    /* The tabs measure the room they are left, not the screen: see the rules below. */
     container: hudtra-tabs / inline-size;
   }
   #hud-to-rule-them-all .hudtra-tab {
+    flex: 0 1 auto;
+    min-width: 0;
     display: inline-flex;
     align-items: center;
-    gap: 0.4em;
+    gap: 0.45em;
     height: 2.1em;
-    padding: 0 0.66em;
+    padding: 0 0.75em;
     border: 1px solid transparent;
     border-radius: 999px;
     font-size: 0.8em;
@@ -841,45 +847,52 @@
     white-space: nowrap;
     transition: color var(--hudtra-anim), background-color var(--hudtra-anim);
   }
-  #hud-to-rule-them-all .hudtra-tab i { font-size: 0.92em; }
   #hud-to-rule-them-all .hudtra-tab:hover {
     color: var(--hudtra-text);
     background: rgb(255 255 255 / 0.05);
   }
+  /* The tab that is on never gives way: it is the one being read. */
   #hud-to-rule-them-all .hudtra-tab.on {
+    flex-shrink: 0;
     color: var(--hudtra-text);
     background: var(--hudtra-bg-3);
     border-color: #3b4a5e;
   }
+  #hud-to-rule-them-all .hudtra-tab-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   #hud-to-rule-them-all .hudtra-tab-n {
+    flex: none;
     font: 600 0.92em/1 var(--hudtra-font-num);
     font-variant-numeric: tabular-nums;
     color: var(--hudtra-text-faint);
   }
   #hud-to-rule-them-all .hudtra-tab.on .hudtra-tab-n { color: var(--hudtra-text-2); }
-  /* Short of room the labels go before anything wraps: icon and count still tell the
-     tabs apart, and each keeps its name in its tooltip. How much room "short" is
-     depends on how many tabs there are, hence one step per count - each the widest
-     set of that many with two-digit counts, measured with the bundled fonts, plus a
-     little slack. Only on a strip too narrow even for the bare icons do they wrap
-     onto a second line. */
-  @container hudtra-tabs (max-width: 46.5em) {
-    #hud-to-rule-them-all .hudtra-tabs:has(> :nth-child(7)) .hudtra-tab-label { display: none; }
-  }
-  @container hudtra-tabs (max-width: 41em) {
-    #hud-to-rule-them-all .hudtra-tabs:has(> :nth-child(6)) .hudtra-tab-label { display: none; }
+  /* Short of room the counts go first, then the tabs move closer; only after that do
+     the words give way, each ending in an ellipsis rather than wrapping - every tab
+     keeps its full name in its tooltip. How much room "short" is depends on how many
+     tabs there are, hence one step per count: each the widest set of that many with
+     two-digit counts, measured with the bundled fonts, plus a little slack. */
+  @container hudtra-tabs (max-width: 40em) {
+    #hud-to-rule-them-all .hudtra-tabs:has(> :nth-child(7)) .hudtra-tab-n { display: none; }
   }
   @container hudtra-tabs (max-width: 35em) {
-    #hud-to-rule-them-all .hudtra-tabs:has(> :nth-child(5)) .hudtra-tab-label { display: none; }
+    #hud-to-rule-them-all .hudtra-tabs:has(> :nth-child(6)) .hudtra-tab-n { display: none; }
   }
-  @container hudtra-tabs (max-width: 28.2em) {
-    #hud-to-rule-them-all .hudtra-tabs:has(> :nth-child(4)) .hudtra-tab-label { display: none; }
+  @container hudtra-tabs (max-width: 30em) {
+    #hud-to-rule-them-all .hudtra-tabs:has(> :nth-child(5)) .hudtra-tab-n { display: none; }
   }
-  @container hudtra-tabs (max-width: 21.1em) {
-    #hud-to-rule-them-all .hudtra-tabs:has(> :nth-child(3)) .hudtra-tab-label { display: none; }
+  @container hudtra-tabs (max-width: 24em) {
+    #hud-to-rule-them-all .hudtra-tabs:has(> :nth-child(4)) .hudtra-tab-n { display: none; }
   }
-  @container hudtra-tabs (max-width: 13.7em) {
-    #hud-to-rule-them-all .hudtra-tab-label { display: none; }
+  @container hudtra-tabs (max-width: 18em) {
+    #hud-to-rule-them-all .hudtra-tab-n { display: none; }
+  }
+  @container hudtra-tabs (max-width: 30em) {
+    #hud-to-rule-them-all .hudtra-tabs { gap: 0.1em; }
+    #hud-to-rule-them-all .hudtra-tab { padding: 0 0.55em; }
   }
 
   /* ---- the slot grid (BG3) ----
@@ -929,7 +942,7 @@
     width: 100%;
     justify-content: start;
     height: calc(var(--hudtra-rows, 2) * var(--hudtra-slot) + (var(--hudtra-rows, 2) - 1) * var(--hudtra-slot-gap));
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Crect x='1' y='1' width='89.2' height='89.2' rx='15' fill='rgb(255,255,255,0.025)' stroke='rgb(148,163,184,0.2)' stroke-width='1.5' stroke-dasharray='6 5'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Crect x='1' y='1' width='89.2' height='89.2' rx='15' fill='rgb(0,0,0,0.18)' stroke='rgb(148,163,184,0.12)' stroke-width='1.2'/%3E%3C/svg%3E");
     background-size: calc(var(--hudtra-slot) + var(--hudtra-slot-gap)) calc(var(--hudtra-slot) + var(--hudtra-slot-gap));
     background-repeat: repeat;
     /* The painted field is exactly as tall as the rows, so a half-drawn row can never
@@ -1163,14 +1176,25 @@
   }
 
   /* ---- the bar's own tools ----
-     Rows +/-, the gear and the refill, at the grid's top-right corner, as tall as the
-     tabs beside them - and on the right even for a creature with no tabs at all. */
+     Rows +/-, the gear and the refill. hud.hbs places them twice and one of the two is
+     shown: from two rows up a row of their own under the hit points, where the
+     character block leaves the height free; on a one-row bar, which has none to spare,
+     at the grid's top-right corner, as tall as the tabs beside them. */
   #hud-to-rule-them-all .hudtra-tools {
     flex: none;
     display: flex;
     gap: 0.15em;
     margin-left: auto;
   }
+  #hud-to-rule-them-all .hudtra-char > .hudtra-tools {
+    grid-area: tools;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.25em;
+    margin: 0.3em 0 0;
+  }
+  #hud-to-rule-them-all .hudtra-frame:not([data-rows="1"]) .hudtra-board-head > .hudtra-tools,
+  #hud-to-rule-them-all .hudtra-frame[data-rows="1"] .hudtra-char > .hudtra-tools { display: none; }
   #hud-to-rule-them-all .hudtra-tools button {
     position: relative;
     display: grid;
@@ -1182,6 +1206,10 @@
     background: var(--hudtra-bg-2);
     color: var(--hudtra-text-2);
     transition: color var(--hudtra-anim), background-color var(--hudtra-anim), border-color var(--hudtra-anim);
+  }
+  #hud-to-rule-them-all .hudtra-char > .hudtra-tools button {
+    width: auto;
+    height: 1.75em;
   }
   #hud-to-rule-them-all .hudtra-tools button > i:first-child { font-size: 0.8em; }
   #hud-to-rule-them-all .hudtra-tools button:hover:not(:disabled) {
@@ -1483,11 +1511,12 @@
   @container hudtra-frame (max-width: 80em) {
     #hud-to-rule-them-all .hudtra-main { gap: 0.45em; }
     #hud-to-rule-them-all .hudtra-main > :is(.hudtra-economy, .hudtra-board, .hudtra-side) { padding-left: 0.45em; }
-    #hud-to-rule-them-all .hudtra-char { --hudtra-portrait: 4em; --hudtra-ident-w: 4em; }
-    #hud-to-rule-them-all .hudtra-frame[data-rows="1"] .hudtra-char { --hudtra-portrait: 3.1em; --hudtra-ident-w: 4.3em; }
+    #hud-to-rule-them-all .hudtra-char { --hudtra-portrait: 4em; --hudtra-ident-w: 4.3em; }
+    #hud-to-rule-them-all .hudtra-frame[data-rows="1"] .hudtra-char { --hudtra-portrait: 3.1em; }
     #hud-to-rule-them-all .hudtra-frame:is([data-rows="3"], [data-rows="4"]) .hudtra-char { --hudtra-portrait: 4.8em; }
-    #hud-to-rule-them-all .hudtra-name { font-size: 0.9em; }
     #hud-to-rule-them-all .hudtra-hp-value { font-size: 1.5em; }
+    #hud-to-rule-them-all .hudtra-hp-label.wide .hudtra-hp-value { font-size: 1.25em; }
+    #hud-to-rule-them-all :is(.hudtra-ac, .hudtra-temp) { font-size: 0.72em; }
     #hud-to-rule-them-all .hudtra-pool {
       min-width: 0;
       gap: 0.3em;
@@ -1511,99 +1540,229 @@
     #hud-to-rule-them-all .hudtra-pool-name { display: none; }
     /* With two rows the slot grid has nothing left to give at this width, so the
        portrait stays small there; a taller bar still has the height for it. */
-    #hud-to-rule-them-all .hudtra-char { --hudtra-portrait: 3.1em; --hudtra-ident-w: 4.3em; --hudtra-name-lines: 2; }
-    #hud-to-rule-them-all .hudtra-frame:is([data-rows="3"], [data-rows="4"]) .hudtra-char {
-      --hudtra-portrait: 4em;
-      --hudtra-ident-w: 4em;
-      --hudtra-name-lines: 3;
-    }
+    #hud-to-rule-them-all .hudtra-char { --hudtra-portrait: 3.1em; }
+    #hud-to-rule-them-all .hudtra-frame:is([data-rows="3"], [data-rows="4"]) .hudtra-char { --hudtra-portrait: 4em; }
   }
 
   @media (prefers-reduced-motion: reduce) {
     #hud-to-rule-them-all { --hudtra-anim: 0ms; }
   }
 
-  /* ---- the hover card (see hud.mjs tooltipFor) ---- */
+  /* ---- the hover card (see hover-card.mjs) ----
+     One width for every card, so they all read the same way down: the head, the
+     numbers in boxes, what the turn and the purse say about it, then how the slot
+     itself is handled. A point larger than core's tooltips - this is the one that
+     gets read mid-turn. */
   :is(#tooltip, .locked-tooltip).hudtra-tooltip {
     font-family: var(--hudtra-font);
-    font-size: var(--font-size-13, 13px);
+    font-size: var(--font-size-14, 14px);
     line-height: 1.3;
-    max-width: 24em;
-    padding: 0.85em 0.95em;
+    width: 22em;
+    max-width: 22em;
+    padding: 1em;
     border: 1px solid var(--hudtra-line-2);
-    border-radius: 0.9em;
+    border-radius: 1em;
     background: var(--hudtra-bg-2);
     color: var(--hudtra-text);
     text-align: left;
-    box-shadow: 0 1.2em 2.6em rgb(0 0 0 / 0.55);
+    box-shadow: 0 1.7em 3.6em rgb(0 0 0 / 0.55);
+  }
+  /* The attack-mode badge's own card is just the legend: as wide as that needs. */
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip:has(> .hudtra-tt > .hudtra-tt-modes:only-child) {
+    width: auto;
+    font-size: var(--font-size-13, 13px);
   }
   :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt header {
     display: flex;
     align-items: center;
-    gap: 0.7em;
+    gap: 0.75em;
   }
   :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt header img {
-    width: 3em;
-    height: 3em;
-    flex: 0 0 auto;
+    flex: none;
+    width: 2.9em;
+    height: 2.9em;
     object-fit: cover;
-    border: 1px solid var(--hudtra-line-2);
-    border-radius: 0.6em;
+    border: none;
+    border-radius: 0.7em;
+    background: var(--hudtra-bg-3);
+    outline: 1px solid rgb(255 255 255 / 0.08);
+    outline-offset: -1px;
+  }
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-title {
+    flex: 1 1 auto;
+    min-width: 0;
   }
   :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-name {
     display: block;
-    font: 600 1.12em/1.15 var(--hudtra-font-num);
+    font: 600 1.15em/1.15 var(--hudtra-font-num);
     color: var(--hudtra-text);
+    overflow-wrap: anywhere;
   }
-  /* The pool this costs, as a dot in its colour before the words. */
-  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-meta {
-    display: flex;
-    align-items: center;
-    gap: 0.45em;
-    margin-top: 0.3em;
-    font-size: 0.82em;
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-sub {
+    display: block;
+    margin-top: 0.25em;
+    font-size: 0.86em;
     color: var(--hudtra-text-dim);
   }
-  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-meta::before {
-    content: "";
+  /* What it costs, as a chip in the pool's colour and shape - the same pair the tile
+     and the slot's marker wear. No pool of its own ("other", passives): a plain one. */
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-pool {
+    align-self: flex-start;
     flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: 0.28em 0.6em;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--hudtra-pool-c, var(--hudtra-text-faint)) 15%, transparent);
+    color: color-mix(in srgb, var(--hudtra-pool-c, var(--hudtra-text-2)) 72%, white);
+    font-size: 0.8em;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-pool i {
     width: 0.6em;
     height: 0.6em;
     border-radius: 50%;
     background: var(--hudtra-pool-c, var(--hudtra-text-faint));
   }
-  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-rows {
+  :is(#tooltip, .locked-tooltip) .hudtra-tt[data-pool="bonus"] .hudtra-tt-pool i {
+    border-radius: 0;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
+  :is(#tooltip, .locked-tooltip) .hudtra-tt[data-pool="reaction"] .hudtra-tt-pool i {
+    border-radius: 0.08em;
+    transform: rotate(45deg) scale(0.8);
+  }
+  :is(#tooltip, .locked-tooltip) .hudtra-tt[data-pool="legendary"] .hudtra-tt-pool i {
+    border-radius: 0;
+    clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+  }
+
+  /* The numbers, a box each: the value big, what it is under it. As many to a line
+     as fit, each as wide as its value. */
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-stats {
     display: flex;
-    flex-direction: column;
-    gap: 0.3em;
-    margin: 0.7em 0 0;
-    padding: 0.55em 0.7em;
-    border-radius: 0.6em;
+    flex-wrap: wrap;
+    gap: 0.35em;
+    margin-top: 0.85em;
+  }
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-stat {
+    flex: 1 1 auto;
+    min-width: 4.2em;
+    padding: 0.55em 0.6em 0.5em;
+    border-radius: 0.65em;
     background: var(--hudtra-bg);
   }
-  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-row {
-    display: flex;
-    justify-content: space-between;
-    gap: 1.2em;
-    font-size: 0.88em;
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-stat b {
+    display: block;
+    font: 700 1.08em/1.1 var(--hudtra-font-num);
+    color: var(--hudtra-text);
+    overflow-wrap: anywhere;
   }
-  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-row dt {
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-stat span {
+    display: block;
+    margin-top: 0.35em;
+    font-size: 0.8em;
+    line-height: 1.15;
     color: var(--hudtra-text-dim);
-    font-weight: 400;
   }
-  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-row dd {
-    margin: 0;
-    font-family: var(--hudtra-font-num);
+
+  /* Extra Attack: how many attacks the action still owes, in the action's colour. */
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-attacks {
+    display: flex;
+    align-items: center;
+    gap: 0.7em;
+    margin-top: 0.7em;
+    padding: 0.55em 0.7em;
+    border: 1px solid color-mix(in srgb, var(--hudtra-pool-action) 32%, transparent);
+    border-radius: 0.65em;
+    background: color-mix(in srgb, var(--hudtra-pool-action) 9%, transparent);
+    font-size: 0.86em;
+    color: color-mix(in srgb, var(--hudtra-pool-action) 70%, white);
+  }
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-pips {
+    flex: none;
+    display: flex;
+    gap: 0.25em;
+  }
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-pips i {
+    width: 1.1em;
+    height: 0.32em;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.18);
+  }
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-pips i.on {
+    background: var(--hudtra-pool-action);
+    box-shadow: 0 0 0.35em color-mix(in srgb, var(--hudtra-pool-action) 45%, transparent);
+  }
+
+  /* A priced material component: coins when casting pays, a gem when the money only
+     has to be there, red when the purse is short. */
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-gold {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6em;
+    margin-top: 0.7em;
+    padding: 0.55em 0.7em;
+    border-radius: 0.65em;
+    background: var(--hudtra-bg);
+    font-size: 0.86em;
+    color: var(--hudtra-text-2);
+  }
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-gold b {
+    margin-right: 0.15em;
     font-weight: 600;
-    text-align: right;
+    color: var(--hudtra-text);
   }
-  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-row dd.hudtra-tt-attacks {
-    width: 100%;
-    text-align: left;
-    font-family: var(--hudtra-font);
-    font-weight: 500;
-    color: var(--hudtra-pool-action);
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-gold i { color: var(--hudtra-text-dim); }
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-gold.spends i { color: var(--hudtra-coin); }
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-gold.short { color: var(--hudtra-danger-ink); }
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-gold.short i { color: var(--hudtra-danger); }
+
+  /* The attack mode the slot is set to, by name, and every mode as the slot's badge
+     writes it, the current one lit. */
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-mode {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75em;
+    margin-top: 0.7em;
+    font-size: 0.86em;
+    color: var(--hudtra-text-2);
   }
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-seg {
+    flex: none;
+    display: inline-flex;
+    gap: 0.15em;
+    padding: 0.15em;
+    border-radius: 0.55em;
+    background: var(--hudtra-bg);
+  }
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-seg b {
+    min-width: 2.3em;
+    padding: 0.4em 0.55em;
+    border-radius: 0.42em;
+    font: 600 0.92em/1 var(--hudtra-font-num);
+    text-align: center;
+    color: var(--hudtra-text-dim);
+  }
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-seg b.current {
+    background: var(--hudtra-line-2);
+    color: #fff;
+  }
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-hint {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2em 1em;
+    margin: 0.8em 0 0;
+    font-size: 0.8em;
+    color: var(--hudtra-text-dim);
+  }
+
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-hint > span { white-space: nowrap; }
+
   /* The attack-mode legend: badge text, dnd5e's name, the mode in use lit. */
   :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-modes {
     margin: 0.7em 0 0;
@@ -1642,11 +1801,6 @@
     margin: 0;
     color: var(--hudtra-text-faint);
     font-size: 0.9em;
-  }
-  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-hint {
-    margin: 0.7em 0 0;
-    font-size: 0.76em;
-    color: var(--hudtra-text-faint);
   }
 
   /* Fallback card, for anything whose data model has no richTooltip() (see hud.mjs).

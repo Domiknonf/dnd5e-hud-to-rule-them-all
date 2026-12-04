@@ -1,5 +1,5 @@
 import {
-  MODULE_ID, RESOURCES, POOL_ORDER, SECTIONS, SPELL_PIP_LIMIT,
+  MODULE_ID, RESOURCES, POOL_ORDER, SPELL_PIP_LIMIT,
   GRID_ROWS, GRID_TABS, ALL_TAB, GRID_CELL_LIMIT, DEBOUNCE_MS, DESC_CARD, DEATH_SAVE_PIPS,
   HUD_SCALE
 } from "./const.mjs";
@@ -15,58 +15,34 @@ import { configTarget, setEntryOrder, setEntryHidden } from "./config.mjs";
 import { showsPurse, wealth, formatCoins } from "./materials.mjs";
 import { useFromBar } from "./targeting.mjs";
 import { cycleMode, modeLegendHtml } from "./attack-modes.mjs";
+import { hoverCardHtml } from "./hover-card.mjs";
 import { updateTimerDisplay, toggleTimerHold, resetTimer, turnLocked } from "./turn-timer.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
 
 /**
- * The hover card's fixed wording, localized once instead of per row per entry per
- * render - a caster's bar is sixty-odd tooltips with up to five rows each, and every
- * one of those labels is the same six strings. Built lazily because i18n is not ready
- * at import time, and never rebuilt: Foundry requires a reload to change language.
+ * THE PORTRAIT IS THE TOKEN: the picture a table actually knows a creature by, the
+ * one on the map, and made for a circle. In an encounter the combatant's picture,
+ * which IS its token's art unless somebody gave the combatant one of its own; outside
+ * one the token on the map - the selected one, an unlinked token's own, or the first
+ * of a linked actor's on this scene - and failing all of those the prototype token.
+ * The actor's portrait art only where none of these can be shown: a wildcard
+ * prototype names a pattern rather than a file, a video cannot be an <img>, and core's
+ * mystery man says less than a portrait the actor does have.
  */
-let ttLabels = null;
-function tooltipLabels() {
-  if (ttLabels) return ttLabels;
-  const esc = Handlebars.escapeExpression;
-  const of = (key) => esc(game.i18n.localize(`${MODULE_ID}.tooltip.${key}`));
-  return (ttLabels = {
-    range: of("range"), target: of("target"), damage: of("damage"),
-    materials: of("materials"), uses: of("uses"), middleClick: of("middleClick")
-  });
-}
-
-/**
- * BG3-style hover card, injected via data-tooltip-html (core cleans the HTML with
- * foundry.utils.cleanHTML before display). Pure presentation: big icon, name, a
- * meta line (pool + spell level) and one row per known detail. All dynamic values
- * are escaped - item names are user content.
- */
-function tooltipFor(entry, poolLabel) {
-  const esc = Handlebars.escapeExpression;
-  const labels = tooltipLabels();
-  const img = entry.img ? `<img src="${esc(entry.img)}" alt="">` : "";
-  const spellLevel = entry.itemType === "spell" && entry.level != null
-    ? game.i18n.localize(CONFIG.DND5E?.spellLevels?.[entry.level] ?? "") : "";
-  const meta = [poolLabel, spellLevel].filter(Boolean).map(esc).join(" &middot; ");
-  const rows = [];
-  const row = (key, value) => rows.push(
-    `<div class="hudtra-tt-row"><dt>${labels[key]}</dt><dd>${esc(value)}</dd></div>`
-  );
-  if (entry.details?.range) row("range", entry.details.range);
-  if (entry.details?.target) row("target", entry.details.target);
-  if (entry.details?.damage) row("damage", entry.details.damage);
-  if (entry.goldBadge) row("materials", entry.goldBadge.hint);
-  if (entry.uses) row("uses", `${entry.uses.value}/${entry.uses.max}`);
-  if (entry.attacksBadge) rows.push(`<div class="hudtra-tt-row"><dd class="hudtra-tt-attacks">${esc(entry.attacksBadge.hint)}</dd></div>`);
-  // The pool rides along so the card can wear its colour, like the slot's marker.
-  return `<div class="hudtra-tt" data-pool="${esc(entry.pool ?? "")}">`
-    + `<header>${img}<div><span class="hudtra-tt-name">${esc(entry.name)}</span>`
-    + (meta ? `<span class="hudtra-tt-meta">${meta}</span>` : "") + `</div></header>`
-    + (rows.length ? `<dl class="hudtra-tt-rows">${rows.join("")}</dl>` : "")
-    + modeLegendHtml(entry.attackMode)
-    + (entry.description ? `<p class="hudtra-tt-hint">${labels.middleClick}</p>` : "")
-    + `</div>`;
+function portraitImage(actor, combatant) {
+  if (!actor) return null;
+  const VideoHelper = foundry.helpers?.media?.VideoHelper ?? globalThis.VideoHelper;
+  const fallback = globalThis.CONST?.DEFAULT_TOKEN;
+  const token = canvas?.tokens?.controlled?.find(t => t.actor === actor)?.document
+    ?? combatant?.token
+    ?? (actor.isToken ? actor.token : actor.getActiveTokens?.(true, true)?.[0])
+    ?? null;
+  const proto = actor.prototypeToken;
+  const shown = [combatant?.img, token?.texture?.src, proto?.randomImg ? null : proto?.texture?.src]
+    .find(src => src && !VideoHelper?.hasVideoExtension?.(src)
+      && !(src === fallback && actor.img && actor.img !== fallback));
+  return shown ?? actor.img ?? combatant?.img ?? null;
 }
 
 /**
@@ -358,12 +334,11 @@ function tabsFor(buckets, category) {
         key === "passive" ? `${MODULE_ID}.pool.passive` : `${MODULE_ID}.section.${key}`
       );
       const active = category === key;
+      const count = counts.get(key);
       return {
-        key, label,
-        count: counts.get(key),
-        active,
-        icon: key === "passive" ? RESOURCES.passive.icon : (SECTIONS[key]?.icon ?? "fa-solid fa-circle"),
-        tooltip: game.i18n.format(`${MODULE_ID}.tab.${active ? "off" : "on"}`, { label })
+        key, label, count, active,
+        // The count rides in the tooltip too: a narrow bar drops it from the tab.
+        tooltip: game.i18n.format(`${MODULE_ID}.tab.${active ? "off" : "on"}`, { label, count })
       };
     });
   if (!tabs.length) return tabs;
@@ -376,8 +351,7 @@ function tabsFor(buckets, category) {
     label: game.i18n.localize(`${MODULE_ID}.tab.all`),
     count: total,
     active: !category,
-    icon: "fa-solid fa-border-all",
-    tooltip: game.i18n.localize(`${MODULE_ID}.tab.allHint`)
+    tooltip: game.i18n.format(`${MODULE_ID}.tab.allHint`, { count: total })
   });
   return tabs;
 }
@@ -1141,7 +1115,7 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
               };
               if (!affordable) enriched.unavailable = true;
             }
-            enriched.tooltipHtml = tooltipFor(enriched, label);
+            enriched.tooltipHtml = hoverCardHtml(enriched, label);
             return enriched;
           });
         // Nothing but a carrier for its entries: the grid is rebuilt from them below
@@ -1233,6 +1207,9 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
     // untracked creature, and a mark pointing at a field that is not there is worse
     // than no mark.
     const notice = tracked && actor ? attackNotice(actor) : null;
+    // No name on the bar any more - the token says who it is - so the portrait's
+    // tooltip carries it, ahead of what a click does.
+    const name = combatant?.name ?? actor?.name ?? "";
     return {
       hasSubject: !!actor,
       inCombat,
@@ -1242,9 +1219,12 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
       isGM: game.user.isGM,
       actor,
       combatant,
-      name: combatant?.name ?? actor?.name ?? "",
-      img: combatant?.img ?? actor?.img,
+      name,
+      img: portraitImage(actor, combatant),
       hp,
+      // Five digits and up ("88/112") get the smaller number, so the column beside
+      // the portrait holds a dragon's hit points as well as a goblin's.
+      hpWide: !!hp && `${hp.value ?? ""}${hp.max ?? ""}`.length > 4,
       // Presentation-only fields: the CSS scales the whole bar off --hudtra-scale
       // and draws the HP bar from --hudtra-hp-pct, its temp stripe from --hudtra-temp-pct.
       hpPct,
@@ -1255,8 +1235,9 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
       deathTooltip,
       scale: game.settings.get(MODULE_ID, "scale") ?? HUD_SCALE.default,
       isDying,
-      portraitTooltip: game.i18n.localize(`${MODULE_ID}.${rollsDeathSave ? "deathSave" : "openSheet"}`),
+      portraitTooltip: game.i18n.format(`${MODULE_ID}.${rollsDeathSave ? "deathSave" : "openSheet"}`, { name }),
       ac: actor?.system?.attributes?.ac?.value ?? null,
+      acTooltip: game.i18n.localize(`${MODULE_ID}.armorClass`),
       round: game.combat?.round ?? 0,
       pools,
       spellBar,
