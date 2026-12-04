@@ -877,10 +877,14 @@
   #hud-to-rule-them-all .hudtra-groups.panning * { cursor: grabbing !important; user-select: none; }
   /* The field has to REACH the far edge, or the painted empty slots stop where the
      filled ones do and the bar looks half-drawn. Every wrapper between the scroller
-     and the grid has to hand the width through. */
+     and the grid has to hand the width through.
+     It must not SHRINK either. The painted field is the grid element's own
+     background, so it only covers that element's box. A box that shrinks to the
+     scroller's width leaves the slots to overflow it, and every column scrolled into
+     view arrives without its frame. Grow, never shrink: the field is the scroller's
+     width when the slots fit and as wide as the slots when they don't. */
   #hud-to-rule-them-all .hudtra-group {
-    flex: 1 1 auto;
-    min-width: 0;
+    flex: 1 0 auto;
   }
   #hud-to-rule-them-all .hudtra-sections {
     display: flex;
@@ -1308,61 +1312,84 @@
     -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--hudtra-ring-w) - 0.5px), #000 calc(100% - var(--hudtra-ring-w)));
     mask: radial-gradient(farthest-side, transparent calc(100% - var(--hudtra-ring-w) - 0.5px), #000 calc(100% - var(--hudtra-ring-w)));
   }
-  #hud-to-rule-them-all .hudtra-turn-timer-label {
+  /* The capsule on the ring's lower edge: the time, and for the GM hold and reset
+     either side of it. ONE piece, mirroring the round on the upper edge - separate
+     buttons around the ring's foot crowd the ring and each other. */
+  #hud-to-rule-them-all .hudtra-turn-timer-bar {
     position: absolute;
     z-index: 3;
     bottom: -0.55em;
     left: 50%;
     transform: translateX(-50%);
+    display: flex;
+    height: 1.3em;
     pointer-events: auto;
-    padding: 0.24em 0.55em;
+    /* A real border, not an inset shadow: the buttons' hover fill would paint over a
+       shadow, never over a border. */
+    border: 1px solid var(--hudtra-line-2);
     border-radius: 999px;
     background: var(--hudtra-sunk);
-    box-shadow: inset 0 0 0 1px var(--hudtra-line-2);
+    box-shadow: 0 0.15em 0.45em rgb(0 0 0 / 0.4);
+  }
+  #hud-to-rule-them-all .hudtra-turn-timer-label {
+    display: flex;
+    align-items: center;
+    padding: 0 0.5em;
     font: 700 0.78em/1 var(--hudtra-font-num);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     color: var(--hudtra-text);
   }
-  /* The GM's hold and reset, in the dial's two lower corners beside the time. */
-  #hud-to-rule-them-all .hudtra-turn-timer-controls {
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-    pointer-events: none;
-  }
-  #hud-to-rule-them-all .hudtra-turn-timer-controls button {
-    position: absolute;
-    bottom: -0.3em;
+  #hud-to-rule-them-all .hudtra-turn-timer-bar button {
     display: grid;
     place-items: center;
-    width: 1.45em;
-    height: 1.45em;
-    pointer-events: auto;
-    border-radius: 50%;
-    background: var(--hudtra-bg-2);
-    box-shadow: inset 0 0 0 1px var(--hudtra-line-2);
-    color: var(--hudtra-text-2);
+    width: 1.2em;
+    color: var(--hudtra-text-dim);
+    transition: background-color var(--hudtra-anim), color var(--hudtra-anim);
   }
-  #hud-to-rule-them-all .hudtra-turn-timer-controls button:first-child { left: -0.3em; }
-  #hud-to-rule-them-all .hudtra-turn-timer-controls button:last-child { right: -0.3em; }
-  #hud-to-rule-them-all .hudtra-turn-timer-controls button i { font-size: 0.6em; }
-  #hud-to-rule-them-all .hudtra-turn-timer-controls button:hover {
+  /* Rounded on the outside only, so the hover fill follows the capsule's ends. */
+  #hud-to-rule-them-all .hudtra-turn-timer-bar button:first-child {
+    border-radius: 999px 0 0 999px;
+    padding-left: 0.1em;
+  }
+  #hud-to-rule-them-all .hudtra-turn-timer-bar button:last-child {
+    border-radius: 0 999px 999px 0;
+    padding-right: 0.1em;
+  }
+  /* Between the GM's buttons the time sits tighter, with a hairline either side so
+     the three read as three. The capsule stays no wider than the dial: any wider and
+     it reaches for the divider beside it. */
+  #hud-to-rule-them-all .hudtra-turn-timer-bar button + .hudtra-turn-timer-label {
+    padding: 0 0.4em;
+    border-left: 1px solid var(--hudtra-line-2);
+  }
+  #hud-to-rule-them-all .hudtra-turn-timer-label + button { border-left: 1px solid var(--hudtra-line-2); }
+  #hud-to-rule-them-all .hudtra-turn-timer-bar button i { font-size: 0.58em; }
+  #hud-to-rule-them-all .hudtra-turn-timer-bar button:hover {
     color: var(--hudtra-text);
     background: var(--hudtra-bg-3);
   }
-  /* Held (by the GM or the game's pause): the ring dims and the time is outlined. */
+  #hud-to-rule-them-all .hudtra-turn-timer-bar button:focus-visible { outline-offset: -2px; }
+  /* Held (by the GM or the game's pause): the ring dims and the capsule is outlined. */
   #hud-to-rule-them-all .hudtra-turn-timer.paused .hudtra-turn-timer-fill { opacity: 0.4; }
-  #hud-to-rule-them-all .hudtra-turn-timer.paused .hudtra-turn-timer-label {
-    color: var(--hudtra-text-dim);
+  #hud-to-rule-them-all .hudtra-turn-timer.paused .hudtra-turn-timer-bar {
     outline: 1px dashed var(--hudtra-text-faint);
     outline-offset: 1px;
   }
+  #hud-to-rule-them-all .hudtra-turn-timer.paused .hudtra-turn-timer-label { color: var(--hudtra-text-dim); }
   #hud-to-rule-them-all .hudtra-turn-timer:is(.warning, .expired) { --hudtra-ring-c: var(--hudtra-danger); }
-  #hud-to-rule-them-all .hudtra-turn-timer:is(.warning, .expired) .hudtra-turn-timer-label {
-    color: #fecdd3;
+  #hud-to-rule-them-all .hudtra-turn-timer:is(.warning, .expired) .hudtra-turn-timer-bar {
+    border-color: var(--hudtra-danger);
     background: #3a1620;
-    box-shadow: inset 0 0 0 1px var(--hudtra-danger);
+  }
+  #hud-to-rule-them-all .hudtra-turn-timer:is(.warning, .expired) .hudtra-turn-timer-label { color: #fecdd3; }
+  #hud-to-rule-them-all .hudtra-turn-timer:is(.warning, .expired) .hudtra-turn-timer-bar button { color: #fda4af; }
+  #hud-to-rule-them-all .hudtra-turn-timer:is(.warning, .expired) :is(.hudtra-turn-timer-label + button, button + .hudtra-turn-timer-label) {
+    border-left-color: rgb(244 63 94 / 0.45);
+  }
+  #hud-to-rule-them-all .hudtra-turn-timer:is(.warning, .expired) .hudtra-turn-timer-bar button:hover {
+    color: #fff;
+    background: rgb(244 63 94 / 0.25);
   }
   /* Run out: the whole ring stays red, dimmed - the time is not coming back. */
   #hud-to-rule-them-all .hudtra-turn-timer.expired .hudtra-turn-timer-fill {
@@ -1437,9 +1464,12 @@
     #hud-to-rule-them-all .hudtra-pool-name { font-size: 0.76em; }
     #hud-to-rule-them-all .hudtra-pool-state { display: none; }
     #hud-to-rule-them-all .hudtra-dial { width: 4.4em; height: 4.4em; }
-    /* The smaller dial leaves less room beside the time: the GM's two buttons step out. */
-    #hud-to-rule-them-all .hudtra-turn-timer-controls button:first-child { left: -0.42em; }
-    #hud-to-rule-them-all .hudtra-turn-timer-controls button:last-child { right: -0.42em; }
+    /* The smaller dial: the GM's capsule tightens with it, to stay inside its width. */
+    #hud-to-rule-them-all .hudtra-turn-timer-bar button { width: 1.05em; }
+    #hud-to-rule-them-all .hudtra-turn-timer-bar button + .hudtra-turn-timer-label {
+      padding: 0 0.3em;
+      font-size: 0.72em;
+    }
     #hud-to-rule-them-all .hudtra-end-turn span { display: none; }
     #hud-to-rule-them-all .hudtra-end-turn i { font-size: 1.35em; }
   }
