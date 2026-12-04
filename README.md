@@ -68,7 +68,9 @@ Also most of the other ones just simply don't suit my parties needs, so I'm maki
   swing, the condition's name while one bars the pool, *Closed* once Slow has shut it.
   Every slot carries the same shape as its cost marker, so a pool reads without its
   colour too. Hover a tile and every slot that does not pay from it steps back: *what can
-  I still do with my bonus action?* answers itself.
+  I still do with my bonus action?* answers itself. It works the other way round as
+  well: point at a slot and the tile of the pool it would spend lights up, red when that
+  pool is already gone — the cost is on screen before the click.
 - **One write path.** Costs are booked in `dnd5e.postUseActivity`, so a click in the HUD,
   a click on the character sheet, a macro and a Midi QoL workflow all count identically
   and none of them double-count.
@@ -105,10 +107,12 @@ Also most of the other ones just simply don't suit my parties needs, so I'm maki
   is on screen during somebody else's turn. The GM's bar falls back to whoever is
   currently acting.
 - **One bar, for every creature.** A BG3-style hotbar: one grid of slots on a painted
-  field with the empty ones drawn in, the action cost as a marker on each slot, category
-  tabs above it and `+`/`-` for how many rows you want. A goblin gets the same bar a
-  wizard does — only the economy differs, and only because nothing is counted for a
-  creature the GM runs.
+  field with the empty ones drawn in as quiet sockets, the action cost as a marker on
+  each slot and category tabs above it. The bar's own buttons — `+`/`-` for how many rows
+  you want, the gear dialog, *Reset turn* — sit under the HP bar, apart from the tabs; a
+  one-row bar has no room there and keeps them at the end of the tab row. A goblin gets
+  the same bar a wizard does — only the economy differs, and only because nothing is
+  counted for a creature the GM runs.
 - **Arrange the bar by dragging its icons.** Drop an icon on another and the two trade
   places; drop it on an empty cell and it moves there, leaving the gap you made on
   purpose intact. Let go outside the bar and it offers to take that button off it. The
@@ -117,9 +121,9 @@ Also most of the other ones just simply don't suit my parties needs, so I'm maki
   space — an empty cell, the gaps — to pan them left and right, or use the mouse wheel.
   Dragging a filled tile still rearranges it.
 - **Category tabs.** *All* leads the strip, then Weapons, Spells, Features, Consumables,
-  Gear and Passives — only the ones this creature actually has something in. Clicking the
-  lit tab widens the grid again. Passives sit on their own tab rather than filling
-  hotbar slots.
+  Gear and Passives — only the ones this creature actually has something in, each a word
+  and how many entries it holds. Clicking the lit tab widens the grid again. Passives sit
+  on their own tab rather than filling hotbar slots.
 - **Spell slots, next to the action tiles.** One row per spell level with a pip per slot, so you
   see what is left without reading a number. Pact Magic gets its own row. Spells you have
   no slot left for grey themselves out — upcasting counted, cantrips and at-will casting
@@ -135,9 +139,15 @@ Also most of the other ones just simply don't suit my parties needs, so I'm maki
   never slides the buttons out from under your pointer.
 - **Room for the grid on smaller screens.** Where the bar gets narrow it tightens
   instead of giving up slots: the tiles drop their words and then their names, the tabs
-  fold down to icon and count, the turn ring gets a step smaller. A one-row bar keeps
-  its tiles to shape and pips, since there the slots in that row are all the room there
-  is. Everything that goes is still on the hover.
+  drop their counts and keep their words, the turn ring gets a step smaller. A one-row
+  bar keeps its tiles to shape and pips, since there the slots in that row are all the
+  room there is. Everything that goes is still on the hover.
+- **A hover card that reads at a glance.** Pointing at a slot shows what it is (a
+  weapon's kind, a spell's level and school) and the pool it spends, then the numbers
+  you act on, one box each: to hit or the save's DC, every damage part with its type,
+  range, target, uses. Below them, the attacks the action still owes, a priced
+  component and whether the purse covers it, the attack mode the slot is set to beside
+  every mode it has, and which click does what.
 - **Descriptions, pinned.** Middle-click any slot (or left-click a passive) to pin
   dnd5e's own item card — the same card the character sheet shows — beside the button.
   It floats above everything, so no sheet covers it and the bar costs no height for it.
@@ -153,14 +163,15 @@ Also most of the other ones just simply don't suit my parties needs, so I'm maki
   it runs out the player's bar locks until the next turn. The GM can hold and reset it
   with one click.
 - **Portrait shortcuts.** Click for the character sheet; at 0 HP it turns into a skull
-  that rolls a death saving throw, and the label below takes the successes and
-  failures as pips — while you are dying, `0/40` says nothing the skull has not already
-  said. The bar under it is the HP gauge, green running into red as it empties, with
-  temporary hit points as a cyan stripe along its top; the portrait's rim turns cyan
-  while the creature carries them, and the amount rides beside `value/max` as a `+7`,
-  because temp HP sits on top of `value/max` rather than being part of it. Like the
-  turn ring, the portrait grows with the bar: bigger from two rows up, with room for a
-  long name to take a third line beside it.
+  that rolls a death saving throw, and the hit points beside it give way to the
+  successes and failures as pips — while you are dying, `0/40` says nothing the skull
+  has not already said. The bar under it is the HP gauge, green running into red as it
+  empties, with temporary hit points as a cyan stripe along its top; the portrait's rim
+  turns cyan while the creature carries them, and the amount sits under `value/max` as
+  a `+7`, next to the armor class, because temp HP sits on top of `value/max` rather
+  than being part of it. Like the turn ring, the portrait grows with the bar: bigger
+  from two rows up. It is the creature's token, round as it is on the map — the picture
+  the table knows it by — so the bar prints no name; the portrait's tooltip has it.
 
 ## Compatibility
 

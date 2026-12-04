@@ -6,6 +6,42 @@
      viewport's corner while the frame itself stays centred. --}}
 <div class="hudtra-root">
 {{#if hasSubject}}
+{{!-- The bar's own controls: rows + and -, the gear and the refill. Declared once and
+     placed twice, because where they belong depends on the bar's height (the CSS shows
+     one of the two): from two rows up under the hit points, where the character block
+     leaves the height free, so the tabs have the line above the grid to themselves and
+     no slot column pays for it; on a one-row bar, which has no height to spare
+     anywhere, at the grid's top-right corner beside the tabs. How tall the hotbar is,
+     is a question about one person's screen, so + and - are there for everyone; the
+     gear and the refill only for whoever may change this creature. --}}
+{{#*inline "hudtraTools"}}
+<div class="hudtra-tools">
+  <button type="button" data-action="rows" data-delta="1"
+          {{#unless canAddRow}}disabled{{/unless}} data-tooltip-text="{{addRowTooltip}}">
+    <i class="fa-solid fa-plus"></i>
+  </button>
+  <button type="button" data-action="rows" data-delta="-1"
+          {{#unless canRemoveRow}}disabled{{/unless}} data-tooltip-text="{{removeRowTooltip}}">
+    <i class="fa-solid fa-minus"></i>
+  </button>
+  {{#if editable}}
+  {{!-- The mark appears when detection suggests a different attack count than the
+       configured one (typically after a level-up) and is cleared from inside the
+       dialog. Hint only - nothing is rewritten behind the player's back. --}}
+  <button type="button" class="hudtra-config-btn {{#if configNotice}}has-notice{{/if}}"
+          data-action="config" data-tooltip-text="{{configTooltip}}">
+    <i class="fa-solid fa-gear"></i>
+    {{#if configNotice}}<i class="hudtra-config-mark fa-solid fa-exclamation"></i>{{/if}}
+  </button>
+  {{!-- Refilling the pools only means something where there are pools. --}}
+  {{#if showEconomy}}
+  <button type="button" class="hudtra-reset" data-action="reset" data-tooltip="dnd5e-hud-to-rule-them-all.resetTurn">
+    <i class="fa-solid fa-rotate-left"></i>
+  </button>
+  {{/if}}
+  {{/if}}
+</div>
+{{/inline}}
 {{!-- --hudtra-scale drives the whole bar's em-based sizing (per-user "HUD scale"
      setting). data-rows is the grid's height in rows, read by the CSS to shrink the
      resource tiles on a one-row bar, which would otherwise be taller than its grid. --}}
@@ -22,9 +58,10 @@
 
   <div class="hudtra-main">
 
-  {{!-- WHO: portrait, name, armour class, hit points. The hit points are a
-       number you read and a bar you glance at; the portrait stays the button it always
-       was (the sheet, or a death save at 0 HP). --}}
+  {{!-- WHO: the token, armour class, hit points. No name: the token says who this
+       is, and the portrait's tooltip says it in words. The hit points are a number
+       you read and a bar you glance at; the portrait stays the button it always was
+       (the sheet, or a death save at 0 HP). --}}
   <div class="hudtra-char">
     <div class="hudtra-portrait-ring {{#if isDying}}dying{{/if}} {{#if tempHp}}has-temp{{/if}}">
       <button type="button" class="hudtra-portrait-btn" data-action="portrait"
@@ -33,15 +70,11 @@
         {{#if isDying}}<i class="hudtra-skull fa-solid fa-skull"></i>{{/if}}
       </button>
     </div>
-    <div class="hudtra-ident">
-      <span class="hudtra-name">{{name}}</span>
-      {{#if ac}}<span class="hudtra-ac"><i class="fa-solid fa-shield-halved"></i> {{ac}}</span>{{/if}}
-    </div>
     {{!-- While a creature is dying the number here is "0/something" and says nothing
          anybody needs; the death saves are the only live information left, so they
          take its place. A dying NPC rolls none and keeps its numbers. --}}
     {{#if hp}}
-    <span class="hudtra-hp-label {{#if deathSaves}}saves{{/if}}">
+    <span class="hudtra-hp-label {{#if deathSaves}}saves{{/if}} {{#if hpWide}}wide{{/if}}">
       {{#if deathSaves}}
       <span class="hudtra-death" data-tooltip-text="{{deathTooltip}}">
         <span class="hudtra-death-group success">
@@ -51,10 +84,15 @@
           {{#each deathSaves.failure}}<span class="hudtra-death-pip {{#if on}}on{{/if}}"></span>{{/each}}
         </span>
       </span>
-      {{else}}<span class="hudtra-hp-value">{{hp.value}}</span><span class="hudtra-hp-max">/{{hp.max}}</span>{{#if tempHp}}<span
-        class="hudtra-temp" data-tooltip-text="{{tempTooltip}}">+{{tempHp}}</span>{{/if}}{{/if}}
+      {{else}}<span class="hudtra-hp-value">{{hp.value}}</span><span class="hudtra-hp-max">/{{hp.max}}</span>{{/if}}
     </span>
     {{/if}}
+    {{!-- Under the number: the armour class, and the temp HP that sit on top of the
+         hit points rather than being part of them. --}}
+    <span class="hudtra-chips">
+      {{#if ac}}<span class="hudtra-ac" data-tooltip-text="{{acTooltip}}"><i class="fa-solid fa-shield-halved"></i>{{ac}}</span>{{/if}}
+      {{#if tempHp}}<span class="hudtra-temp" data-tooltip-text="{{tempTooltip}}">+{{tempHp}}</span>{{/if}}
+    </span>
     {{!-- The bar under the numbers. Temp HP is a second, thinner bar laid over the top
          edge rather than a segment after the fill: at full health there is no room
          left after the fill, and that is exactly when a party picks temp HP up. --}}
@@ -64,6 +102,7 @@
       {{#if tempHp}}<span class="hudtra-temp-fill"></span>{{/if}}
     </span>
     {{/if}}
+    {{> hudtraTools}}
   </div>
 
   {{!-- Economy only exists inside an encounter AND only for a creature somebody
@@ -161,7 +200,6 @@
     {{#each tabs}}
     <button type="button" class="hudtra-tab {{#if active}}on{{/if}}"
             data-action="toggleCategory" data-category="{{key}}" data-tooltip-text="{{tooltip}}">
-      <i class="{{icon}}"></i>
       <span class="hudtra-tab-label">{{label}}</span>
       <span class="hudtra-tab-n">{{count}}</span>
     </button>
@@ -169,37 +207,7 @@
   </div>
   {{/if}}
 
-  {{!-- The bar's own controls, at the grid's top-right corner: the row buttons belong
-       to the grid they size, and up here they take no width from it - the line the
-       tabs leave free is room the slots could never use anyway. How tall the hotbar is,
-       is a question about one person's screen, so + and - are there for everyone; the
-       gear and the refill only for whoever may change this creature. --}}
-  <div class="hudtra-tools">
-    <button type="button" data-action="rows" data-delta="1"
-            {{#unless canAddRow}}disabled{{/unless}} data-tooltip-text="{{addRowTooltip}}">
-      <i class="fa-solid fa-plus"></i>
-    </button>
-    <button type="button" data-action="rows" data-delta="-1"
-            {{#unless canRemoveRow}}disabled{{/unless}} data-tooltip-text="{{removeRowTooltip}}">
-      <i class="fa-solid fa-minus"></i>
-    </button>
-    {{#if editable}}
-    {{!-- The mark appears when detection suggests a different attack count than the
-         configured one (typically after a level-up) and is cleared from inside the
-         dialog. Hint only - nothing is rewritten behind the player's back. --}}
-    <button type="button" class="hudtra-config-btn {{#if configNotice}}has-notice{{/if}}"
-            data-action="config" data-tooltip-text="{{configTooltip}}">
-      <i class="fa-solid fa-gear"></i>
-      {{#if configNotice}}<i class="hudtra-config-mark fa-solid fa-exclamation"></i>{{/if}}
-    </button>
-    {{!-- Refilling the pools only means something where there are pools. --}}
-    {{#if showEconomy}}
-    <button type="button" class="hudtra-reset" data-action="reset" data-tooltip="dnd5e-hud-to-rule-them-all.resetTurn">
-      <i class="fa-solid fa-rotate-left"></i>
-    </button>
-    {{/if}}
-    {{/if}}
-  </div>
+  {{> hudtraTools}}
   </div>
 
   {{!-- data-tooltip-class/-direction are looked up on ancestors by core's

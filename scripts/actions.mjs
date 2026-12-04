@@ -297,22 +297,42 @@ function isUsable(item, filters) {
 }
 
 /**
- * BG3-style hover-card details. dnd5e precomputes localized labels on each
- * activity during data prep (activity.labels.range/.target/...); those are read
- * first and the raw structured fields serve as fallback, so a missing label
- * degrades to something legible instead of an empty row. Every field is optional
- * - the HUD omits rows it has no value for.
+ * The hover card's numbers (see hover-card.mjs). dnd5e precomputes localized labels on
+ * each activity during data prep (activity.labels.range/.target/.toHit); those are
+ * read first and the raw structured fields serve as fallback, so a missing label
+ * degrades to something legible instead of an empty box. Every field is optional -
+ * the card leaves out what it has no value for.
  */
 function detailsFor(activity, mode = null) {
   if (!activity) return null;
   const labels = activity.labels ?? {};
+  const damage = damageParts(activity, mode);
   const details = {
+    // An attack's bonus as the sheet prints it ("+8"); dnd5e only sets it on attacks.
+    toHit: typeof labels.toHit === "string" ? labels.toHit : "",
+    save: saveOf(activity),
+    damage: damage.length ? damage : null,
     range: (mode && modeRangeLabel(activity.item, mode)) || labels.range || rangeLabel(activity.range),
-    target: labels.target || targetLabel(activity.target),
-    damage: damageLabel(activity, mode)
+    target: labels.target || targetLabel(activity.target)
   };
   for (const k of Object.keys(details)) if (!details[k]) delete details[k];
   return Object.keys(details).length ? details : null;
+}
+
+/**
+ * The save a save activity asks for: its DC and which abilities roll it. Read from the
+ * data rather than a label - dnd5e computes save.dc.value during data prep and keeps
+ * the abilities as a set. Null for anything that asks for no save.
+ */
+function saveOf(activity) {
+  const dc = Number(activity?.save?.dc?.value);
+  if (!Number.isFinite(dc) || dc <= 0) return null;
+  const abilities = [...(activity.save.ability ?? [])]
+    .map(a => game.i18n.localize(CONFIG.DND5E?.abilities?.[a]?.abbreviation ?? a).toUpperCase());
+  return {
+    dc: game.i18n.format(`${MODULE_ID}.tooltip.dc`, { dc }),
+    label: game.i18n.format(`${MODULE_ID}.tooltip.save`, { ability: abilities.join("/") }).trim()
+  };
 }
 
 function rangeLabel(range) {
@@ -374,17 +394,21 @@ function versatileFormula(item, base) {
   }
 }
 
-function damageLabel(activity, mode = null) {
+/**
+ * One entry per damage (or healing) part, the dice apart from the type: the card gives
+ * each part a box of its own, the dice as the number and the type under it.
+ */
+function damageParts(activity, mode = null) {
   const parts = activity?.damage?.parts ?? (activity?.healing ? [activity.healing] : []);
   const item = activity?.item;
   const versatile = mode === "twoHanded" && item?.system?.isVersatile;
   return parts.map(p => {
     const formula = versatile && p?.base ? versatileFormula(item, p) : p?.formula;
-    p = { formula, types: p?.types };
-    const types = [...(p?.types ?? [])]
-      .map(t => game.i18n.localize(CONFIG.DND5E?.damageTypes?.[t]?.label ?? CONFIG.DND5E?.healingTypes?.[t]?.label ?? t));
-    return [p?.formula ?? "", types.join("/")].filter(Boolean).join(" ");
-  }).filter(Boolean).join(", ");
+    const type = [...(p?.types ?? [])]
+      .map(t => game.i18n.localize(CONFIG.DND5E?.damageTypes?.[t]?.label ?? CONFIG.DND5E?.healingTypes?.[t]?.label ?? t))
+      .join("/");
+    return { formula: formula ?? "", type };
+  }).filter(p => p.formula);
 }
 
 /**
@@ -631,6 +655,12 @@ export function collectActions(actor) {
       img: item.img,
       activityType: single?.type ?? null,
       itemType: item.type,
+      // The hover card's subtitle: what kind of thing this is (Martial Melee, Class
+      // Feature, Potion), or for a spell its school beside the level. dnd5e prepares
+      // the type's label on the item; the document type's name is the fallback.
+      typeLabel: item.type === "spell" ? null
+        : game.i18n.localize(item.system?.type?.label || CONFIG.Item?.typeLabels?.[item.type] || ""),
+      school: item.type === "spell" ? item.system?.school ?? null : null,
       // Second-level grouping inside the pool, presentation only - the HUD decides
       // whether it is worth drawing (see SECTION_MIN_ENTRIES).
       section: sectionFor(item),
