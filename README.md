@@ -214,8 +214,8 @@ restart it). Its last 10 seconds blink red; at *0:00* it stays red, the GM and t
 player get a notice, and **the bar is locked for that player** — greyed out, nothing on it
 can be used — until the next turn or a reset. Ending the turn stays possible; the turn is
 never ended for you, and the GM's own bar is never locked. Pausing the game pauses the
-timer. **The GM holds and resets it** from two small buttons at the ring's foot: hold
-stops it until pressed again (a game pause and unpause does not release it), reset gives
+timer. **The GM holds and resets it** from the buttons either side of the time, at the
+ring's foot: hold stops it until pressed again (a game pause and unpause does not release it), reset gives
 the turn its full time back and lifts the lock.
 
 **Table automations** — Fungal Infestation and Dark One's Blessing, each on its own

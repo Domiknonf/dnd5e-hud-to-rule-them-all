@@ -286,20 +286,24 @@
            the tooltip sits on the time, the part of it that can be pointed at. --}}
       <div class="hudtra-turn-timer" hidden>
         <div class="hudtra-turn-timer-fill"></div>
-        {{!-- The GM's quick controls: hold / run on, and the full time again. The icon of
-             the first is set by turn-timer.mjs, it says what a press does. --}}
-        {{#if isGM}}
-        <span class="hudtra-turn-timer-controls">
+        {{!-- The time, on the ring's lower edge as the round is on its upper one. For the
+             GM the same capsule holds the quick controls either side of it: hold / run
+             on, the time, the full time again. One piece, so the controls never crowd
+             the ring. The hold icon is set by turn-timer.mjs; it says what a press does. --}}
+        <span class="hudtra-turn-timer-bar">
+          {{#if isGM}}
           <button type="button" data-action="timerHold" data-tooltip="dnd5e-hud-to-rule-them-all.turnTimer.hold">
             <i class="fa-solid fa-pause"></i>
           </button>
+          {{/if}}
+          <span class="hudtra-turn-timer-label" data-tooltip="dnd5e-hud-to-rule-them-all.turnTimer.tooltip">
+            <span class="hudtra-turn-timer-value"></span>
+          </span>
+          {{#if isGM}}
           <button type="button" data-action="timerReset" data-tooltip="dnd5e-hud-to-rule-them-all.turnTimer.reset">
             <i class="fa-solid fa-rotate-left"></i>
           </button>
-        </span>
-        {{/if}}
-        <span class="hudtra-turn-timer-label" data-tooltip="dnd5e-hud-to-rule-them-all.turnTimer.tooltip">
-          <span class="hudtra-turn-timer-value"></span>
+          {{/if}}
         </span>
       </div>
       {{!-- Turn control, not economy: the GM still ends a monster's turn from here. No
