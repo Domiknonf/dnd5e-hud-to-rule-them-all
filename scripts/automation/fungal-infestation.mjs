@@ -121,6 +121,37 @@ export async function answerQuery({ actorUuid, itemId, corpseName, timeout }) {
   }
 }
 
+/**
+ * midi-qol.ReactionFilter handler, registered on every client (Midi collects
+ * reactions on whichever client runs the attack workflow).
+ *
+ * Midi QoL offers every activity with a "reaction" activation when its owner is
+ * attacked, and an activity without a Midi reaction condition defaults to
+ * `reaction === "isHit"` (midi-qol src/module/utils.ts, doReactions). Fungal
+ * Infestation has no such condition, so Midi asked the druid to raise a zombie every
+ * time they were hit. Its real trigger - a death within 10 ft - is handled above,
+ * so it is taken out of Midi's list here. An activity the table gave its own Midi
+ * reaction condition is left alone: that is a deliberate choice, not the default.
+ *
+ * Both arrays are Midi's own and are read after the hook, so they are changed in
+ * place: `reactions` holds the activities, `uuids` what the prompt is built from.
+ */
+export function filterMidiReactions(reactions, options, triggerType, uuids) {
+  if (!Array.isArray(reactions)) return;
+  const unwanted = new Set();
+  for (let i = reactions.length - 1; i >= 0; i--) {
+    const activity = reactions[i];
+    if (activity?.item?.identifier !== IDENTIFIER || activity.reactionCondition) continue;
+    unwanted.add(activity.uuid);
+    reactions.splice(i, 1);
+  }
+  if (!unwanted.size || !Array.isArray(uuids)) return;
+  for (let i = uuids.length - 1; i >= 0; i--) {
+    const entry = uuids[i];
+    if (unwanted.has(typeof entry === "string" ? entry : entry?.uuid)) uuids.splice(i, 1);
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /*  The zombie                                                         */
 /* ------------------------------------------------------------------ */

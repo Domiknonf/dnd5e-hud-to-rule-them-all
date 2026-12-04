@@ -1,5 +1,5 @@
 import { onZeroHp, registerZeroHpTrigger } from "./zero-hp.mjs";
-import { fungalInfestation, answerQuery, QUERY } from "./fungal-infestation.mjs";
+import { fungalInfestation, answerQuery, filterMidiReactions, QUERY } from "./fungal-infestation.mjs";
 import { darkOnesBlessing } from "./dark-ones-blessing.mjs";
 
 /**
@@ -20,4 +20,6 @@ export function registerAutomations() {
   onZeroHp("Fungal Infestation", "automationFungalInfestation", fungalInfestation);
   onZeroHp("Dark One's Blessing", "automationDarkOnesBlessing", darkOnesBlessing);
   CONFIG.queries[QUERY] = answerQuery;
+  // Only ever fires with Midi QoL active; harmless without it.
+  Hooks.on("midi-qol.ReactionFilter", filterMidiReactions);
 }
