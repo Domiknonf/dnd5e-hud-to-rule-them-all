@@ -4,16 +4,16 @@ import { MODULE_ID } from "./const.mjs";
  * THE TURN TIMER.
  *
  * A countdown for the turn in progress, set by the GM in seconds (world setting
- * "turnTimer", 0 = off). It shows for everyone in the encounter as a strip along the bar's top edge that drains as the turn runs out, and
- * blinks red over its last ten seconds. When it runs out it says so -
- * to the GM and to whoever plays the creature - stays at 0:00, and locks that
- * creature's bar for its players until the next turn or a reset by the GM. Ending
- * the turn is still a person's decision.
+ * "turnTimer", 0 = off). It shows for everyone in the encounter as a ring around the
+ * turn button that drains as the turn runs out, and blinks red over its last ten
+ * seconds. When it runs out it says so - to the GM and to whoever plays the
+ * creature - stays at 0:00, and locks that creature's bar for its players until the
+ * next turn or a reset by the GM. Ending the turn is still a person's decision.
  *
  * Shared, not per client: the active GM stamps when the turn started onto the Combat
  * (flag "turnTimer") in the server's clock, so a player who reloads mid-turn sees the
  * same seconds as everybody else rather than a fresh countdown. Pausing the game
- * freezes it, and the GM can hold and reset it from the strip itself; every pause is
+ * freezes it, and the GM can hold and reset it from the ring itself; every pause is
  * stamped as well.
  *
  * Ticks on its own interval and writes straight into the bar's element: a re-render

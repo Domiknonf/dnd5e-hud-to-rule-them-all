@@ -9,9 +9,9 @@ hotbar across the bottom of the screen.
 
 <!-- HERO SHOT - drop the file in and delete the comment markers around the line below.
      Wanted: a player character's bar mid-combat, at the default scale. The whole frame:
-     portrait with its HP ring, the pip row, the spell slots, the category tabs and a
-     grid with a few empty cells left in it. This is the one image that decides whether
-     anybody reads the rest.
+     portrait with its HP bar, the action tiles, the spell slots, the category tabs, a
+     grid with a few empty cells left in it and the turn ring at the right end. This is
+     the one image that decides whether anybody reads the rest.
 ![The bar during a player character's turn](docs/images/hero.png)
 -->
 
@@ -61,6 +61,14 @@ Also most of the other ones just simply don't suit my parties needs, so I'm maki
   creatures' turns. A creature only the GM owns is **not** counted: it gets the same bar,
   the same groups and the same per-pool configuration, just no pips. See
   [Who gets counted](#who-gets-counted).
+- **The economy in words, not only in pips.** Each pool is a tile in its own colour and
+  shape — a circle for the action, a triangle for the bonus action, a diamond for the
+  reaction, a hexagon for legendary actions — with a pip per use and a word for where it
+  stands: *Ready*, *Used*, *2 of 3*, *1 attack left* while Extra Attack still owes a
+  swing, the condition's name while one bars the pool, *Closed* once Slow has shut it.
+  Every slot carries the same shape as its cost marker, so a pool reads without its
+  colour too. Hover a tile and every slot that does not pay from it steps back: *what can
+  I still do with my bonus action?* answers itself.
 - **One write path.** Costs are booked in `dnd5e.postUseActivity`, so a click in the HUD,
   a click on the character sheet, a macro and a Midi QoL workflow all count identically
   and none of them double-count.
@@ -72,8 +80,9 @@ Also most of the other ones just simply don't suit my parties needs, so I'm maki
   target whatever the placed template covers. See
   [How a click picks its targets](#how-a-click-picks-its-targets).
 - **Extra Attack.** Several attacks share one action instead of each burning their own,
-  with the attacks left in the current action shown on the slot. The Dragonborn's Breath
-  Weapon counts as one of those attacks, per the 2024 rules.
+  with the attacks left in the current action shown on the slot and on the Action tile,
+  and every slot that can still make one of them ringed in the action's green. The
+  Dragonborn's Breath Weapon counts as one of those attacks, per the 2024 rules.
 - **One hand, two hands, thrown — chosen on the slot.** A weapon with several ways to
   attack (a spear, a dagger, a versatile longsword) carries a small badge (`1H`, `2H`,
   `OH`, `T`) in its top-right corner. Right-click the slot to switch; range and damage on its
@@ -111,12 +120,12 @@ Also most of the other ones just simply don't suit my parties needs, so I'm maki
   Gear and Passives — only the ones this creature actually has something in. Clicking the
   lit tab widens the grid again. Passives sit on their own tab rather than filling
   hotbar slots.
-- **Spell slots, next to the pips.** One row per spell level with a pip per slot, so you
+- **Spell slots, next to the action tiles.** One row per spell level with a pip per slot, so you
   see what is left without reading a number. Pact Magic gets its own row. Spells you have
   no slot left for grey themselves out — upcasting counted, cantrips and at-will casting
   never — so "can I still cast this" is answered before you ask. Spells sort by level,
   cantrips first.
-- **Everything a slot needs to say, on the slot.** Its pool as a coloured marker,
+- **Everything a slot needs to say, on the slot.** Its pool as a coloured, shaped marker,
   remaining charges and attacks left inside the current action. Each badge owns its own
   corner, so a Breath Weapon really can show all of them at once.
 - **One item, one slot.** An item whose activities disagree about what they cost (an
@@ -124,22 +133,31 @@ Also most of the other ones just simply don't suit my parties needs, so I'm maki
   it sits in the pool of its first activity, and the click fires that.
 - **Nothing moves.** The bar has a fixed width, so switching tabs or switching creatures
   never slides the buttons out from under your pointer.
+- **Room for the grid on smaller screens.** Where the bar gets narrow it tightens
+  instead of giving up slots: the tiles drop their words and then their names, the tabs
+  fold down to icon and count, the turn ring shrinks to its icon. A one-row bar keeps
+  its tiles to shape and pips, since there the slots in that row are all the room there
+  is. Everything that goes is still on the hover.
 - **Descriptions, pinned.** Middle-click any slot (or left-click a passive) to pin
   dnd5e's own item card — the same card the character sheet shows — beside the button.
   It floats above everything, so no sheet covers it and the bar costs no height for it.
   Click the card, middle-click the slot again, or switch creature to dismiss it.
 - **Passive features.** Feats with nothing to click (Weapon Mastery, Tactical Shift, …)
   get their own tab as read-only reference cards, out of the hotbar slots entirely.
-- **Turn timer.** A countdown per turn, set by the GM in seconds, as a strip along the
-  bar's top edge that drains as the turn runs out; the last 10 seconds blink red, and
-  when it runs out the player's bar locks until the next turn. The GM can hold and reset
-  it with one click.
+- **Whose turn it is, at the right end.** The turn ring under the round number is your
+  *End turn* button on your turn; on everybody else's it shows who is acting — their
+  portrait, or an hourglass while that creature is hidden from you.
+- **Turn timer.** A countdown per turn, set by the GM in seconds, as a ring around the
+  turn button that drains as the turn runs out; the last 10 seconds blink red, and when
+  it runs out the player's bar locks until the next turn. The GM can hold and reset it
+  with one click.
 - **Portrait shortcuts.** Click for the character sheet; at 0 HP it turns into a skull
-  that rolls a death saving throw, and the label below takes the successes and failures
-  as pips — while you are dying, `0/40` says nothing the skull has not already said. The
-  ring around the portrait is the HP gauge, and its rim turns cyan while the creature is
-  carrying temporary hit points — the amount rides on that same label as a `+7`, because
-  temp HP sits on top of `value/max` rather than being part of it.
+  that rolls a death saving throw, and the label below takes the successes and
+  failures as pips — while you are dying, `0/40` says nothing the skull has not already
+  said. The bar under it is the HP gauge, green running into red as it empties, with
+  temporary hit points as a cyan stripe along its top; the portrait's rim turns cyan
+  while the creature carries them, and the amount rides beside `value/max` as a `+7`,
+  because temp HP sits on top of `value/max` rather than being part of it.
 
 ## Compatibility
 
@@ -189,14 +207,14 @@ targets don't fit*, or *Off*, which leaves your targets entirely alone. *Highlig
 possible targets while aiming* (per user) turns the glow on and off.
 
 **Turn timer** (GM) — seconds per turn, *0* for off; and whether only player characters'
-turns are timed (default) or the GM's creatures' as well. The countdown is a strip along
-the bar's top edge, from the left corner up to the collapse tab, that drains as the turn
-runs out — the same for everyone in the encounter (a reload mid-turn does not restart
-it). Its last 10 seconds blink red; at *0:00* it stays red, the GM and the creature's
+turns are timed (default) or the GM's creatures' as well. The countdown is a ring around
+the turn button at the right end of the bar, with the time left on it, that drains as
+the turn runs out — the same for everyone in the encounter (a reload mid-turn does not
+restart it). Its last 10 seconds blink red; at *0:00* it stays red, the GM and the creature's
 player get a notice, and **the bar is locked for that player** — greyed out, nothing on it
 can be used — until the next turn or a reset. Ending the turn stays possible; the turn is
 never ended for you, and the GM's own bar is never locked. Pausing the game pauses the
-timer. **The GM holds and resets it** from two buttons at the strip's left end: hold
+timer. **The GM holds and resets it** from two small buttons at the ring's foot: hold
 stops it until pressed again (a game pause and unpause does not release it), reset gives
 the turn its full time back and lifts the lock.
 
@@ -266,8 +284,8 @@ translated or renamed content needs the dialog.
 - **Haste** and **Slow**, read off the effects of whoever has them. Slow couples the
   action with the bonus action — either, not both — and bars reactions outright.
 - **Stunned, Paralyzed, Unconscious, Petrified, Incapacitated** bar the economy
-  outright; the pips stay visible and struck through, so it reads as the condition
-  rather than as a broken bar.
+  outright; the tiles stay visible, hatched, with the condition's name on them, so it
+  reads as the condition rather than as a broken bar.
 - **Rider activities** — dnd5e's riders, such as the helper activities Chris's
   Premades uses for Spike Growth's damage or Moonbeam's save — are never on the bar
   and never book anything. Once a spell unlocks one for real (Moonbeam: Move, Animate

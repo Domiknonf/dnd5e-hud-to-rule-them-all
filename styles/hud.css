@@ -1,34 +1,142 @@
+/* THE BAR'S TWO TYPEFACES, shipped with the module (assets/fonts, SIL Open Font
+   License) instead of fetched from a font service: plenty of tables run Foundry
+   offline, and a game client has no business calling a third party for its UI.
+   Declared outside the layer - @font-face is global either way - and under names of
+   our own, so a world that loads its own "Inter" can never change the bar's metrics.
+   Inter for words, Space Grotesk for numbers and names. */
+@font-face {
+  font-family: "Hudtra Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../assets/fonts/inter-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Hudtra Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../assets/fonts/inter-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+    U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Hudtra Space Grotesk";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("../assets/fonts/space-grotesk-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Hudtra Space Grotesk";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("../assets/fonts/space-grotesk-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+    U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* The turn timer's ring is a conic gradient cut at --hudtra-timer-pct (written by
+   turn-timer.mjs on every tick). Registered, so the ring can glide between ticks: an
+   unregistered custom property only ever jumps. */
+@property --hudtra-timer-pct {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 100;
+}
+
 /* v13 uses CSS layers. Declaring our own layer keeps core styles from winning
    specificity fights without resorting to !important. */
 @layer modules {
 
   /* DELIBERATE DEPARTURE from this module's usual "respect Foundry's theme"
-     convention: the BG3-style bar commits to one fixed dark leather-and-gold look,
-     so the palette below is hardcoded instead of derived from Foundry's theme
-     variables. Structural values (font size, z-index) still come from core.
+     convention: the bar is a game HUD over the canvas and commits to one fixed dark
+     slate look, so the palette below is hardcoded instead of derived from Foundry's
+     theme variables. Structural values (font size, z-index) still come from core.
      The palette is shared with our own tooltips (the hover card, and the fallback
      description card) - core's tooltip element lives outside our application root,
      so it can't inherit these. Pinned dnd5e cards are deliberately NOT in this list:
      those keep dnd5e's own look, which is the point of pinning dnd5e's own card. */
   #hud-to-rule-them-all,
   :is(#tooltip, .locked-tooltip):is(.hudtra-tooltip, .hudtra-desc-plain) {
-    --hudtra-gold: #c8a352;
-    --hudtra-gold-bright: #ecd193;
-    --hudtra-gold-dark: #6e5626;
-    --hudtra-leather-hi: #342b23;
-    --hudtra-leather-lo: #151009;
-    --hudtra-text: #e8ddc4;
-    --hudtra-text-dim: #a89877;
-    --hudtra-spent: #45403a;
-    --hudtra-danger: #c0392b;
-    --hudtra-hp: #57a64a;
-    --hudtra-hp-temp: #5fb9d9;
-    --hudtra-pool-action: #57a64a;
-    --hudtra-pool-bonus: #e0862b;
-    --hudtra-pool-reaction: #a75ce0;
-    --hudtra-pool-legendary: #d8ab2d;
+    --hudtra-bg: #151b23;          /* the frame */
+    --hudtra-bg-2: #1b2330;        /* what sits on it: slots, tiles, buttons, cards */
+    --hudtra-bg-3: #263042;        /* tracks, the active tab, hover */
+    --hudtra-sunk: #0f1419;        /* badge plates and wells */
+    --hudtra-line: #2a3441;
+    --hudtra-line-2: #334155;
+    --hudtra-line-3: #475569;
+    --hudtra-text: #f4f6f8;
+    --hudtra-text-2: #cbd5e1;
+    --hudtra-text-dim: #94a3b8;
+    --hudtra-text-faint: #64748b;
+    --hudtra-accent: #e2e8f0;      /* the turn: End Turn and the timer ring */
+    --hudtra-focus: #93c5fd;
+    --hudtra-danger: #f43f5e;      /* only for what is going wrong: time, dying */
+    --hudtra-danger-ink: #fda4af;
+    --hudtra-hp: #4ade80;
+    --hudtra-hp-temp: #67e8f9;
+    --hudtra-spell: #a5b4fc;
+    --hudtra-coin: #fbbf24;
+    /* One hue per pool - on its tile, on every slot's cost marker, on the hover card.
+       What "the green circle" means is learned once and holds everywhere. */
+    --hudtra-pool-action: #4ade80;
+    --hudtra-pool-bonus: #fb923c;
+    --hudtra-pool-reaction: #c084fc;
+    --hudtra-pool-legendary: #facc15;
+    --hudtra-font: "Hudtra Inter", system-ui, sans-serif;
+    --hudtra-font-num: "Hudtra Space Grotesk", "Hudtra Inter", system-ui, sans-serif;
     --hudtra-slot: 3.1em;
+    --hudtra-slot-gap: 0.3em;
     --hudtra-anim: 120ms; /* zeroed under prefers-reduced-motion */
+  }
+
+  /* Which pool an element speaks for. Tiles and cost markers say it as data-pool,
+     slots as data-type (the pool they draw from), the hover card as data-pool. */
+  #hud-to-rule-them-all :is([data-pool="action"], .hudtra-slot[data-type="action"]),
+  :is(#tooltip, .locked-tooltip) .hudtra-tt[data-pool="action"] {
+    --hudtra-pool-c: var(--hudtra-pool-action);
+  }
+  #hud-to-rule-them-all :is([data-pool="bonus"], .hudtra-slot[data-type="bonus"]),
+  :is(#tooltip, .locked-tooltip) .hudtra-tt[data-pool="bonus"] {
+    --hudtra-pool-c: var(--hudtra-pool-bonus);
+  }
+  #hud-to-rule-them-all :is([data-pool="reaction"], .hudtra-slot[data-type="reaction"]),
+  :is(#tooltip, .locked-tooltip) .hudtra-tt[data-pool="reaction"] {
+    --hudtra-pool-c: var(--hudtra-pool-reaction);
+  }
+  #hud-to-rule-them-all :is([data-pool="legendary"], .hudtra-slot[data-type="legendary"]),
+  :is(#tooltip, .locked-tooltip) .hudtra-tt[data-pool="legendary"] {
+    --hudtra-pool-c: var(--hudtra-pool-legendary);
+  }
+
+  /* And the shape it wears - the same on the tile and on the slot's cost marker, so a
+     pool can be told apart without its colour as well. */
+  #hud-to-rule-them-all :is(.hudtra-pool[data-pool="action"] .hudtra-pool-shape,
+                            .hudtra-cost[data-pool="action"] > i) {
+    border-radius: 50%;
+  }
+  #hud-to-rule-them-all :is(.hudtra-pool[data-pool="bonus"] .hudtra-pool-shape,
+                            .hudtra-cost[data-pool="bonus"] > i) {
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
+  #hud-to-rule-them-all :is(.hudtra-pool[data-pool="reaction"] .hudtra-pool-shape,
+                            .hudtra-cost[data-pool="reaction"] > i) {
+    transform: rotate(45deg) scale(0.8);
+    border-radius: 0.1em;
+  }
+  #hud-to-rule-them-all :is(.hudtra-pool[data-pool="legendary"] .hudtra-pool-shape,
+                            .hudtra-cost[data-pool="legendary"] > i) {
+    clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
   }
 
   #hud-to-rule-them-all {
@@ -63,173 +171,91 @@
     position: relative;
     /* All sizing below is em-based so this one line scales the whole bar. */
     font-size: calc(var(--font-size-13, 13px) * var(--hudtra-scale, 1));
+    font-family: var(--hudtra-font);
+    line-height: 1.2;
     color: var(--hudtra-text);
-    display: flex;
-    flex-direction: column;
-    gap: 0.45em;
     /* WIDTH, NOT MAX-WIDTH, and that is load-bearing. The frame is centred, so a frame
        that sizes to its content moves every button on it by half of any width change -
-       folding a section away, switching to a creature with fewer abilities, even an
-       exhausted group disappearing all slid the bar sideways under the pointer. A
-       fixed width turns folding into "this space is now free" instead of "everything
-       moves". The groups are left-aligned inside it and .hudtra-groups scrolls when
-       there is more than fits, so nothing is lost at either end. */
+       switching to a creature with fewer abilities, a filter tab, even a pool tile
+       changing its words all slid the bar sideways under the pointer. A fixed width
+       turns that into "this space is now free" instead of "everything moves". The
+       grid is left-aligned inside it and .hudtra-groups scrolls when there is more
+       than fits, so nothing is lost at either end. */
     width: min(97vw, 120em);
-    padding: 0.45em 0.75em 0.4em;
-    border: 1px solid var(--hudtra-gold-dark);
+    padding: 0.7em 0.65em 0.6em;
+    border: 1px solid var(--hudtra-line);
     border-bottom: none;
-    border-radius: 0.6em 0.6em 0 0;
+    border-radius: 0.9em 0.9em 0 0;
     background:
-      radial-gradient(ellipse at 50% -30%, rgb(255 255 255 / 0.06), transparent 60%),
-      repeating-linear-gradient(115deg, rgb(255 255 255 / 0.015) 0 2px, transparent 2px 5px),
-      linear-gradient(180deg, var(--hudtra-leather-hi), var(--hudtra-leather-lo));
+      linear-gradient(180deg, rgb(255 255 255 / 0.025), transparent 3em),
+      var(--hudtra-bg);
     box-shadow:
-      inset 0 1px 0 rgb(236 209 147 / 0.25),
-      inset 0 0 2.5em rgb(0 0 0 / 0.55),
-      0 -0.2em 1em rgb(0 0 0 / 0.5);
-    /* Collapse slides the bar below the viewport; the tab (top: -1.3em) stays. */
+      inset 0 1px 0 rgb(255 255 255 / 0.05),
+      0 -0.8em 2.4em rgb(0 0 0 / 0.5);
+    /* Collapse slides the bar below the viewport. */
     transition: transform calc(var(--hudtra-anim) * 2.2) ease;
+    /* Measured by the compact rules at the end of the bar's section. */
+    container: hudtra-frame / inline-size;
   }
   #hud-to-rule-them-all.collapsed .hudtra-frame { transform: translateY(100%); }
 
+  /* Four parts side by side, each answering one question - who, what is left, what
+     can I do, whose turn - with a hairline between them. */
   #hud-to-rule-them-all .hudtra-main {
     display: flex;
     align-items: stretch;
-    gap: 0.7em;
+    gap: 0.5em;
+  }
+  #hud-to-rule-them-all .hudtra-main > :is(.hudtra-economy, .hudtra-board, .hudtra-side) {
+    padding-left: 0.5em;
+    border-left: 1px solid var(--hudtra-line);
+  }
+
+  /* Neutralize Foundry's default button chrome inside the bar once, then style
+     each control explicitly. */
+  #hud-to-rule-them-all button {
+    width: auto;
+    background: none;
+    border: none;
+    margin: 0;
+    padding: 0;
+    /* Buttons don't inherit font by default (UA fixes them at ~13px), which would
+       decouple every em-sized control from the --hudtra-scale factor. */
+    font: inherit;
+    color: var(--hudtra-text);
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  #hud-to-rule-them-all button:focus-visible {
+    outline: 2px solid var(--hudtra-focus);
+    outline-offset: 1px;
   }
 
   /* ---- collapse tab, peeking above the frame's top edge ---- */
   #hud-to-rule-them-all .hudtra-collapse {
     position: absolute;
     top: -1.3em;
-    right: 0;
-    width: 2.6em;
+    right: 1.2em;
+    width: 2.8em;
     height: 1.3em;
-    padding: 0;
-    border: 1px solid var(--hudtra-gold-dark);
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--hudtra-line);
     border-bottom: none;
-    border-radius: 0.4em 0.4em 0 0;
-    background: linear-gradient(180deg, var(--hudtra-leather-hi), var(--hudtra-leather-lo));
-    color: var(--hudtra-gold);
+    border-radius: 0.55em 0.55em 0 0;
+    background: var(--hudtra-bg);
+    color: var(--hudtra-text-dim);
   }
-  #hud-to-rule-them-all .hudtra-collapse:hover { color: var(--hudtra-gold-bright); }
-  /* The icon is the smaller part, not the tab: at the frame's own em the tab lines up
-     exactly with the timer strip beside it. */
+  #hud-to-rule-them-all .hudtra-collapse:hover { color: var(--hudtra-text); }
   #hud-to-rule-them-all .hudtra-collapse i {
-    font-size: 0.9em;
+    font-size: 0.85em;
     transition: transform calc(var(--hudtra-anim) * 2.2) ease;
   }
-  /* With the timer strip running: one continuous edge with it. The strip owns the
-     shared border, the tab keeps only its outer corner. */
-  #hud-to-rule-them-all .hudtra-frame:has(.hudtra-turn-timer:not([hidden])) .hudtra-collapse {
-    border-left: none;
-    border-top-left-radius: 0;
-  }
   #hud-to-rule-them-all.collapsed .hudtra-collapse i { transform: rotate(180deg); }
-
-  /* ---- turn timer, the rest of the frame's top edge (turn-timer.mjs) ----
-     A tab as tall as the collapse tab, from the frame's left corner flush up to it:
-     one edge across the whole bar, the chevron at its right end. The
-     fill drains from the right as the turn runs out (--hudtra-timer-pct, set every
-     tick); the last ten seconds it turns red and blinks, at 0:00 it stays red. */
-  #hud-to-rule-them-all .hudtra-turn-timer {
-    position: absolute;
-    top: -1.3em;
-    left: 0;
-    right: 2.6em;
-    height: 1.3em;
-    overflow: hidden;
-    border: 1px solid var(--hudtra-gold-dark);
-    border-bottom: none;
-    border-radius: 0.4em 0 0 0;
-    background: linear-gradient(180deg, var(--hudtra-leather-hi), var(--hudtra-leather-lo));
-  }
-  #hud-to-rule-them-all .hudtra-turn-timer[hidden] { display: none; }
-  #hud-to-rule-them-all .hudtra-turn-timer-fill {
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: calc(var(--hudtra-timer-pct, 100) * 1%);
-    background: linear-gradient(180deg, rgb(236 209 147 / 0.55), rgb(200 163 82 / 0.3) 55%, rgb(110 86 38 / 0.35));
-    box-shadow: 0.3em 0 0.6em rgb(236 209 147 / 0.35);
-    transition: width 0.25s linear;
-  }
-  #hud-to-rule-them-all .hudtra-turn-timer-label {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.35em;
-    height: 100%;
-    color: var(--hudtra-text);
-    font-size: 0.82em;
-    font-weight: bold;
-    font-variant-numeric: tabular-nums;
-    text-shadow: 0 0 0.25em rgb(0 0 0 / 0.9), 0 1px 1px rgb(0 0 0 / 0.9);
-  }
-  #hud-to-rule-them-all .hudtra-turn-timer-label i { color: var(--hudtra-gold-bright); }
-  /* Held (by the GM or the game's pause): the fill dims and gets stripes. */
-  #hud-to-rule-them-all .hudtra-turn-timer.paused .hudtra-turn-timer-fill {
-    opacity: 0.55;
-    background-image:
-      repeating-linear-gradient(135deg, rgb(0 0 0 / 0.25) 0 0.35em, transparent 0.35em 0.7em),
-      linear-gradient(180deg, rgb(236 209 147 / 0.55), rgb(110 86 38 / 0.35));
-  }
-  /* The GM's hold and reset, at the strip's left end, above the fill. */
-  #hud-to-rule-them-all .hudtra-turn-timer-controls {
-    position: absolute;
-    z-index: 1;
-    inset: 0 auto 0 0;
-    display: flex;
-  }
-  #hud-to-rule-them-all .hudtra-turn-timer-controls button {
-    width: 2em;
-    height: 100%;
-    margin: 0;
-    padding: 0;
-    border: none;
-    border-right: 1px solid rgb(0 0 0 / 0.35);
-    border-radius: 0;
-    background: rgb(0 0 0 / 0.35);
-    color: var(--hudtra-gold);
-    font-size: 0.75em;
-    line-height: 1;
-  }
-  #hud-to-rule-them-all .hudtra-turn-timer-controls button:hover {
-    color: var(--hudtra-gold-bright);
-    background: rgb(0 0 0 / 0.55);
-  }
-  #hud-to-rule-them-all .hudtra-turn-timer:is(.warning, .expired) { border-color: #e0443a; }
-  #hud-to-rule-them-all .hudtra-turn-timer:is(.warning, .expired) .hudtra-turn-timer-fill {
-    background: linear-gradient(180deg, rgb(255 120 105 / 0.75), rgb(224 68 58 / 0.55) 55%, rgb(140 30 24 / 0.6));
-    box-shadow: 0.3em 0 0.6em rgb(255 90 75 / 0.5);
-  }
-  #hud-to-rule-them-all .hudtra-turn-timer:is(.warning, .expired) .hudtra-turn-timer-label,
-  #hud-to-rule-them-all .hudtra-turn-timer:is(.warning, .expired) .hudtra-turn-timer-label i { color: #ffd2cc; }
-  #hud-to-rule-them-all .hudtra-turn-timer.expired { background: rgb(120 25 20 / 0.85); }
-  #hud-to-rule-them-all .hudtra-turn-timer.warning {
-    animation: hudtra-timer-blink 1s steps(1, end) infinite;
-  }
-  @keyframes hudtra-timer-blink {
-    0%   { opacity: 1; }
-    50%  { opacity: 0.35; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    #hud-to-rule-them-all .hudtra-turn-timer.warning { animation: none; }
-  }
-  /* Time's up (turn-timer.turnLocked): the bar is locked for the player until the
-     next turn or a reset. Greyed, not hidden - it is still their creature - and the
-     end-turn button stays live, because that is the one thing left to do. */
-  #hud-to-rule-them-all .hudtra-frame.timed-out :is(.hudtra-groups, .hudtra-economy, .hudtra-reset) {
-    filter: grayscale(1) brightness(0.6);
-    cursor: not-allowed;
-  }
-  #hud-to-rule-them-all .hudtra-frame.timed-out .hudtra-slot { pointer-events: none; }
-  #hud-to-rule-them-all .hudtra-frame.timed-out .hudtra-groups { position: relative; }
-  #hud-to-rule-them-all .hudtra-frame.timed-out .hudtra-end-turn {
-    box-shadow: 0 0 0.6em 0.15em rgb(224 68 58 / 0.7);
-  }
-  /* Slid away, the bar has no top edge to sit on - like the collapse tab. */
-  #hud-to-rule-them-all.collapsed .hudtra-turn-timer { visibility: hidden; }
+  /* The frame's own tab would otherwise sit at the screen edge next to the re-open
+     handle below. */
+  #hud-to-rule-them-all.collapsed .hudtra-collapse { visibility: hidden; }
 
   /* ---- re-open handle for the collapsed bar (see hud.hbs) ----
      Sibling of .hudtra-frame, positioned against .hudtra-root, so the frame's
@@ -253,21 +279,18 @@
     bottom: 0;
     height: 1.5rem;
     padding: 0 0.9rem;
-    border: 1px solid var(--hudtra-gold-dark);
+    border: 1px solid var(--hudtra-line);
     border-bottom: none;
-    border-radius: 0.4rem 0.4rem 0 0;
-    background: linear-gradient(180deg, var(--hudtra-leather-hi), var(--hudtra-leather-lo));
-    color: var(--hudtra-gold);
+    border-radius: 0.5rem 0.5rem 0 0;
+    background: var(--hudtra-bg);
+    color: var(--hudtra-text-dim);
     font-size: var(--font-size-13, 13px);
-    box-shadow: 0 -0.15rem 0.5rem rgb(0 0 0 / 0.5);
+    box-shadow: 0 -0.15rem 0.6rem rgb(0 0 0 / 0.5);
   }
-  #hud-to-rule-them-all.collapsed .hudtra-reopen:hover { color: var(--hudtra-gold-bright); }
+  #hud-to-rule-them-all.collapsed .hudtra-reopen:hover { color: var(--hudtra-text); }
   body:has(#sidebar.collapsed) #hud-to-rule-them-all.collapsed .hudtra-reopen {
     right: 0.8rem;
   }
-
-  /* The frame's own tab would otherwise sit at the screen edge next to this one. */
-  #hud-to-rule-them-all.collapsed .hudtra-collapse { visibility: hidden; }
 
   /* ---- pinned description cards ----
      NOT a panel of ours any more: a middle click pins dnd5e's own item card through
@@ -294,303 +317,556 @@
     pointer-events: all;
   }
 
-  /* Neutralize Foundry's default button chrome inside the bar once, then style
-     each control explicitly. */
-  #hud-to-rule-them-all button {
-    width: auto;
-    background: none;
-    border: none;
-    margin: 0;
-    padding: 0;
-    /* Buttons don't inherit font by default (UA fixes them at ~13px), which would
-       decouple every em-sized control from the --hudtra-scale factor. */
-    font: inherit;
-    color: var(--hudtra-text);
-    line-height: 1;
-    cursor: pointer;
-    box-shadow: none;
-  }
-  #hud-to-rule-them-all button:focus-visible {
-    outline: 2px solid var(--hudtra-gold-bright);
-    outline-offset: 1px;
+  /* ================================================================
+     WHO - portrait, name, armour class, hit points
+     ================================================================ */
+  #hud-to-rule-them-all .hudtra-char {
+    flex: 0 0 9.4em;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: 3.3em minmax(0, 1fr);
+    grid-template-areas:
+      "portrait ident"
+      "hp       hp"
+      "bar      bar";
+    align-content: center;
+    gap: 0.45em 0.5em;
   }
 
-  /* ---- portrait & identity ---- */
-  #hud-to-rule-them-all .hudtra-char {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.35em;
-    flex: 0 0 auto;
-  }
+  /* A rounded square rather than the old ring: the hit points have a bar of their
+     own now, so the frame is free to say the two things a glance needs from it -
+     shielded (temp HP) and dying. */
   #hud-to-rule-them-all .hudtra-portrait-ring {
+    grid-area: portrait;
     position: relative;
-    width: 5.2em;
-    height: 5.2em;
-    padding: 0.28em;
-    border-radius: 50%;
-    /* The ring doubles as the HP gauge: gold rim outside, HP arc inside it. */
-    --hudtra-hp-color: color-mix(in oklab,
-      var(--hudtra-hp) calc(var(--hudtra-hp-pct, 100) * 1%),
-      var(--hudtra-danger));
-    background:
-      conic-gradient(var(--hudtra-hp-color) calc(var(--hudtra-hp-pct, 100) * 1%),
-                     rgb(0 0 0 / 0.55) 0);
-    box-shadow:
-      0 0 0 2px var(--hudtra-gold-dark),
-      0 0 0.6em rgb(0 0 0 / 0.6);
+    width: 3.3em;
+    height: 3.3em;
+    padding: 0.14em;
+    border-radius: 0.8em;
+    background: var(--hudtra-bg-2);
+    box-shadow: inset 0 0 0 1px var(--hudtra-line-2);
   }
-  /* TEMP HP IS THE RIM, NOT AN ARC. An arc would have to share the ring with the HP
-     it sits on top of, and at full health there is no room left to draw it in - which
-     is exactly when a party picks temp HP up (Inspiring Leader, Aid, anything off a
-     rest), so the indicator would vanish in the commonest case. The rim is always
-     there to be coloured, and it is the mechanism `.dying` below already uses. Stated
-     before that rule on purpose: same specificity, so dying wins, and a creature down
-     at 0 with a shield still reads as dying first. */
+  /* Stated before .dying on purpose: same specificity, so dying wins, and a creature
+     down at 0 with a shield still reads as dying first. */
   #hud-to-rule-them-all .hudtra-portrait-ring.has-temp {
     box-shadow:
-      0 0 0 2px var(--hudtra-hp-temp),
-      0 0 0.6em color-mix(in oklab, var(--hudtra-hp-temp) 45%, transparent);
+      inset 0 0 0 0.12em var(--hudtra-hp-temp),
+      0 0 0.7em color-mix(in srgb, var(--hudtra-hp-temp) 35%, transparent);
   }
-
+  #hud-to-rule-them-all .hudtra-portrait-ring.dying {
+    box-shadow:
+      inset 0 0 0 0.12em var(--hudtra-danger),
+      0 0 0.8em color-mix(in srgb, var(--hudtra-danger) 55%, transparent);
+  }
   #hud-to-rule-them-all .hudtra-portrait-btn {
     position: relative;
     display: block;
     width: 100%;
     height: 100%;
-    border-radius: 50%;
+    border-radius: 0.66em;
     overflow: hidden;
   }
-  #hud-to-rule-them-all .hudtra-portrait-btn:hover .hudtra-portrait {
-    filter: brightness(1.15);
-  }
   #hud-to-rule-them-all .hudtra-portrait {
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    border: 1px solid rgb(0 0 0 / 0.7);
-    border-radius: 50%;
+    border: none;
+    border-radius: 0;
   }
-  /* The shield's own number, on the HP label. Same colour as its arc on the ring, so
-     the two read as one thing; a `+` because temp HP sits ON TOP of value/max rather
-     than being part of it. */
-  #hud-to-rule-them-all .hudtra-temp {
-    margin-left: 0.35em;
-    color: var(--hudtra-hp-temp);
-    font-weight: 600;
-  }
+  #hud-to-rule-them-all .hudtra-portrait-btn:hover .hudtra-portrait { filter: brightness(1.15); }
 
-  /* 0 HP: skull overlay on the portrait; clicking it rolls a death save for PCs. */
+  /* 0 HP: skull over the portrait; clicking it rolls a death save for PCs. */
   #hud-to-rule-them-all .hudtra-skull {
     position: absolute;
     inset: 0;
     display: grid;
     place-items: center;
-    border-radius: 50%;
-    background: rgb(0 0 0 / 0.6);
+    background: rgb(15 20 25 / 0.62);
     color: var(--hudtra-text);
-    font-size: 1.9em;
+    font-size: 1.5em;
     text-shadow: 0 0 6px #000;
   }
-  /* DEATH SAVES GO IN THE HP PILL, not inside the portrait. Inside, the button clips
-     to its circle - and the bottom of a circle is its narrowest point - so the row
-     came out cropped, on top of the darkest part of the skull overlay. The pill sits
-     outside that clip, on a solid ground with a gold rim, and is already the place
-     under the portrait where its state is written.
-     Successes green, failures red, per the sheet's own convention; the gap between
-     the two groups is wider than the one inside either, because colour alone is not
-     enough to tell them apart at this size. */
+  #hud-to-rule-them-all .hudtra-portrait-ring.dying .hudtra-portrait-btn:hover .hudtra-skull {
+    color: var(--hudtra-danger);
+  }
+
+  #hud-to-rule-them-all .hudtra-ident {
+    grid-area: ident;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 0.35em;
+  }
+  /* Two lines before it gives up: a column this narrow would cut most names after
+     the first word otherwise. */
+  #hud-to-rule-them-all .hudtra-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    max-width: 100%;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    font: 600 0.98em/1.12 var(--hudtra-font-num);
+    color: var(--hudtra-text);
+  }
+  #hud-to-rule-them-all .hudtra-ac {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    padding: 0.24em 0.5em;
+    border-radius: 0.45em;
+    background: var(--hudtra-bg-2);
+    box-shadow: inset 0 0 0 1px var(--hudtra-line);
+    font: 600 0.78em/1 var(--hudtra-font-num);
+    color: var(--hudtra-text);
+    white-space: nowrap;
+  }
+  #hud-to-rule-them-all .hudtra-ac i { font-size: 0.92em; color: var(--hudtra-text-dim); }
+
+  /* The number you read. Big, because it is the one a player checks every turn. */
+  #hud-to-rule-them-all .hudtra-hp-label {
+    grid-area: hp;
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 0.15em;
+    font-family: var(--hudtra-font-num);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  #hud-to-rule-them-all .hudtra-hp-value {
+    font-size: 1.75em;
+    font-weight: 700;
+    line-height: 0.9;
+    letter-spacing: -0.01em;
+  }
+  #hud-to-rule-them-all .hudtra-hp-max {
+    font-size: 0.95em;
+    font-weight: 500;
+    color: var(--hudtra-text-dim);
+  }
+  /* The shield's own number. A `+` and a chip of its own, because temp HP sits ON TOP
+     of value/max rather than being part of it; the same cyan as its stripe on the bar
+     and the portrait's rim, so the three read as one thing. */
+  #hud-to-rule-them-all .hudtra-temp {
+    align-self: center;
+    margin-left: auto;
+    padding: 0.22em 0.5em;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--hudtra-hp-temp) 13%, transparent);
+    color: var(--hudtra-hp-temp);
+    font-size: 0.78em;
+    font-weight: 600;
+  }
+
+  /* The bar you glance at. Green down to three quarters, then it slides through
+     amber to red by the last quarter (oklch takes the short way round the hue
+     circle, which is what puts amber in the middle). */
+  #hud-to-rule-them-all .hudtra-hp-bar {
+    grid-area: bar;
+    position: relative;
+    display: block;
+    height: 0.5em;
+    border-radius: 999px;
+    background: var(--hudtra-bg-3);
+    overflow: hidden;
+    --hudtra-hp-color: color-mix(in oklch,
+      var(--hudtra-hp) calc(clamp(0, (var(--hudtra-hp-pct, 100) - 25) * 2, 100) * 1%),
+      var(--hudtra-danger));
+  }
+  #hud-to-rule-them-all .hudtra-hp-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: calc(var(--hudtra-hp-pct, 100) * 1%);
+    border-radius: inherit;
+    background: var(--hudtra-hp-color);
+  }
+  /* TEMP HP IS A STRIPE ALONG THE TOP, NOT A SEGMENT AFTER THE FILL. A segment would
+     have to share the bar with the HP it sits on, and at full health there is no room
+     left to draw it in - which is exactly when a party picks temp HP up (Inspiring
+     Leader, Aid, anything off a rest). The stripe is laid over the fill and is there
+     whatever the HP. */
+  #hud-to-rule-them-all .hudtra-temp-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 0.2em;
+    width: calc(var(--hudtra-temp-pct, 0) * 1%);
+    border-radius: 999px;
+    background: var(--hudtra-hp-temp);
+    box-shadow: 0 1px 0 rgb(0 0 0 / 0.45);
+  }
+
+  /* DEATH SAVES TAKE THE NUMBER'S PLACE while dying: at 0 HP the number says nothing
+     anybody needs, and the saves are the only live information left. Successes green,
+     failures red, per the sheet's own convention; the gap between the two groups is
+     wider than the one inside either, because colour alone is not enough. */
   #hud-to-rule-them-all .hudtra-hp-label.saves {
-    padding: 0.22em 0.55em;
+    align-items: center;
+    min-height: 1.6em;
   }
   #hud-to-rule-them-all .hudtra-death {
     display: flex;
     align-items: center;
-    gap: 0.5em;
+    gap: 0.75em;
   }
   #hud-to-rule-them-all .hudtra-death-group {
     display: flex;
-    gap: 0.18em;
+    gap: 0.25em;
   }
-  /* AN EMPTY SLOT HAS TO BE VISIBLE TOO, or two failures look like the whole row.
-     The first version painted these near-black on a near-black overlay, so only the
-     filled ones existed and there was no way to see how many were left. */
+  /* AN EMPTY SLOT HAS TO BE VISIBLE TOO, or two failures look like the whole row. */
   #hud-to-rule-them-all .hudtra-death-pip {
-    width: 0.55em;
-    height: 0.55em;
+    width: 0.72em;
+    height: 0.72em;
     border-radius: 50%;
-    background: rgb(255 255 255 / 0.09);
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
+    background: rgb(255 255 255 / 0.06);
+    box-shadow: inset 0 0 0 1px rgb(148 163 184 / 0.5);
   }
   #hud-to-rule-them-all .hudtra-death-group.success .hudtra-death-pip.on {
     background: var(--hudtra-hp);
-    box-shadow: 0 0 0.35em color-mix(in oklab, var(--hudtra-hp) 70%, transparent);
+    box-shadow: 0 0 0.35em color-mix(in srgb, var(--hudtra-hp) 60%, transparent);
   }
   #hud-to-rule-them-all .hudtra-death-group.failure .hudtra-death-pip.on {
     background: var(--hudtra-danger);
-    box-shadow: 0 0 0.35em color-mix(in oklab, var(--hudtra-danger) 70%, transparent);
+    box-shadow: 0 0 0.35em color-mix(in srgb, var(--hudtra-danger) 60%, transparent);
   }
 
-  #hud-to-rule-them-all .hudtra-portrait-ring.dying {
-    box-shadow:
-      0 0 0 2px var(--hudtra-danger),
-      0 0 0.8em color-mix(in oklab, var(--hudtra-danger) 70%, transparent);
-  }
-  #hud-to-rule-them-all .hudtra-portrait-ring.dying .hudtra-skull:hover {
-    color: var(--hudtra-danger);
-  }
-  #hud-to-rule-them-all .hudtra-hp-label {
-    position: absolute;
-    bottom: -0.5em;
-    left: 50%;
-    transform: translateX(-50%);
-    padding: 0.1em 0.5em;
-    border: 1px solid var(--hudtra-gold-dark);
-    border-radius: 0.7em;
-    background: var(--hudtra-leather-lo);
-    font-size: 0.78em;
-    white-space: nowrap;
-  }
-  #hud-to-rule-them-all .hudtra-name {
-    max-width: 9em;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    margin-top: 0.3em;
-    font-weight: 600;
-    font-variant: small-caps;
-    letter-spacing: 0.04em;
-    color: var(--hudtra-gold-bright);
-    text-shadow: 0 1px 2px #000;
-  }
-  #hud-to-rule-them-all .hudtra-vitals {
-    display: flex;
-    gap: 0.7em;
-    font-size: 0.82em;
-    color: var(--hudtra-text-dim);
-  }
-  #hud-to-rule-them-all .hudtra-vitals i { color: var(--hudtra-gold); }
-
-
-  /* ---- action economy pools ---- */
+  /* ================================================================
+     WHAT IS LEFT - the action economy tiles and the spell slots
+     ================================================================ */
   #hud-to-rule-them-all .hudtra-economy {
-    display: flex;
-    align-items: stretch;
-    gap: 0.55em;
     flex: 0 0 auto;
-    padding-inline: 0.6em;
-    border-inline: 1px solid rgb(200 163 82 / 0.25);
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
   }
   #hud-to-rule-them-all .hudtra-pools {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.45em;
+    display: grid;
+    align-content: center;
+    gap: 0.26em;
   }
+  /* A legendary creature somebody plays has four pools: two by two, so the column
+     stays no taller than three. */
+  #hud-to-rule-them-all .hudtra-pools:has(> .hudtra-pool:nth-child(4)) {
+    grid-template-columns: repeat(2, auto);
+  }
+
+  /* ONE TILE PER POOL: its shape and colour, its name, one pip per use, and what is
+     left of it in words. The words are for what pips cannot draw - "1 attack left"
+     once the action went into the Attack action, the condition that bars a pool,
+     Slow's "one or the other". */
   #hud-to-rule-them-all .hudtra-pool {
     position: relative;
     display: flex;
-    align-items: center;
-    gap: 0.45em;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.3em;
+    min-width: 7.4em;
+    padding: 0.36em 0.6em 0.4em;
+    border: 1px solid color-mix(in srgb, var(--hudtra-pool-c) 40%, transparent);
+    border-radius: 0.6em;
+    background: color-mix(in srgb, var(--hudtra-pool-c) 9%, var(--hudtra-bg));
+    transition:
+      background-color var(--hudtra-anim),
+      border-color var(--hudtra-anim),
+      box-shadow var(--hudtra-anim);
   }
-  #hud-to-rule-them-all .hudtra-pool > i {
-    width: 1.2em;
-    text-align: center;
-    font-size: 0.9em;
-    color: var(--hudtra-gold);
-  }
-  #hud-to-rule-them-all .hudtra-pips { display: flex; gap: 0.3em; }
-
-  /* The GM's manual correction handle. Only a cursor and a faint lift - the economy
-     row is a readout first, and it must not start looking like a row of buttons. */
-  #hud-to-rule-them-all .hudtra-pool.adjustable {
-    cursor: pointer;
-    border-radius: 0.25em;
-    padding: 0.05em 0.2em;
-    margin: -0.05em -0.2em;
-    transition: background var(--hudtra-anim);
-  }
-  #hud-to-rule-them-all .hudtra-pool.adjustable:hover {
-    background: rgb(236 209 147 / 0.12);
-  }
-
-  /* Slow: this pool shares one budget with another. Small, dim and after the pips -
-     it is a caveat on the pool, not a second resource. */
-  #hud-to-rule-them-all .hudtra-coupled {
-    font-size: 0.62em;
-    color: var(--hudtra-gold-dark);
-    opacity: 0.9;
-  }
-
-  /* Barred by a condition (Stunned and its kin) rather than merely used up. The pips
-     are already drawn spent; this says it was not the creature that spent them. */
-  #hud-to-rule-them-all .hudtra-pool.blocked > i {
-    color: var(--hudtra-text-dim, #8a8078);
-  }
-  #hud-to-rule-them-all .hudtra-pool.blocked .hudtra-pips {
-    opacity: 0.5;
-  }
-  #hud-to-rule-them-all .hudtra-pool.blocked::after {
-    content: "";
-    position: absolute;
-    left: 1.4em;
-    right: -0.1em;
-    top: 50%;
-    height: 1px;
-    background: var(--hudtra-gold-dark);
-    transform: rotate(-6deg);
-    pointer-events: none;
-  }
-
-  /* BG3-style pool markers: one shape + colour per pool, so a glance at the bar
-     reads the economy without counting icons. */
-  #hud-to-rule-them-all .hudtra-pip {
-    width: 0.95em;
-    height: 0.95em;
-    background: var(--hudtra-pool-c, var(--hudtra-gold));
-    filter: drop-shadow(0 0 3px color-mix(in oklab, var(--hudtra-pool-c, var(--hudtra-gold)) 55%, transparent));
-  }
-  #hud-to-rule-them-all .hudtra-pool[data-pool="action"] {
-    --hudtra-pool-c: var(--hudtra-pool-action);
-  }
-  #hud-to-rule-them-all .hudtra-pool[data-pool="action"] .hudtra-pip { border-radius: 50%; }
-  #hud-to-rule-them-all .hudtra-pool[data-pool="bonus"] {
-    --hudtra-pool-c: var(--hudtra-pool-bonus);
-  }
-  #hud-to-rule-them-all .hudtra-pool[data-pool="bonus"] .hudtra-pip {
-    clip-path: polygon(50% 0, 100% 100%, 0 100%);
-  }
-  #hud-to-rule-them-all .hudtra-pool[data-pool="reaction"] {
-    --hudtra-pool-c: var(--hudtra-pool-reaction);
-  }
-  #hud-to-rule-them-all .hudtra-pool[data-pool="reaction"] .hudtra-pip {
-    transform: rotate(45deg) scale(0.85);
-    border-radius: 0.12em;
-  }
-  #hud-to-rule-them-all .hudtra-pool[data-pool="legendary"] {
-    --hudtra-pool-c: var(--hudtra-pool-legendary);
-  }
-  #hud-to-rule-them-all .hudtra-pool[data-pool="legendary"] .hudtra-pip {
-    clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
-  }
-  #hud-to-rule-them-all .hudtra-pip.spent {
-    background: var(--hudtra-spent);
-    filter: none;
-  }
-
-  /* ---- action groups: BG3 hotbar slots, two rows filling column-first ---- */
-  #hud-to-rule-them-all .hudtra-groups {
+  #hud-to-rule-them-all .hudtra-pool-head {
     display: flex;
-    align-items: stretch;
-    gap: 0.8em;
+    align-items: center;
+    gap: 0.42em;
+    min-width: 0;
+  }
+  #hud-to-rule-them-all .hudtra-pool-shape {
+    flex: none;
+    width: 0.68em;
+    height: 0.68em;
+    background: var(--hudtra-pool-c);
+  }
+  #hud-to-rule-them-all .hudtra-pool-name {
     flex: 1 1 auto;
     min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 600 0.86em/1 var(--hudtra-font-num);
+    color: var(--hudtra-text);
+  }
+  /* Slow: this pool shares one budget with another. Small and after the name - a
+     caveat on the pool, not a second resource. */
+  #hud-to-rule-them-all .hudtra-coupled {
+    flex: none;
+    font-size: 0.62em;
+    color: var(--hudtra-text-dim);
+  }
+  #hud-to-rule-them-all .hudtra-pool-body {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+  }
+  #hud-to-rule-them-all .hudtra-pips {
+    flex: none;
+    display: flex;
+    gap: 0.2em;
+  }
+  #hud-to-rule-them-all .hudtra-pip {
+    width: 0.95em;
+    height: 0.28em;
+    border-radius: 999px;
+    background: var(--hudtra-pool-c);
+    box-shadow: 0 0 0.35em color-mix(in srgb, var(--hudtra-pool-c) 45%, transparent);
+  }
+  #hud-to-rule-them-all .hudtra-pip.spent {
+    background: rgb(255 255 255 / 0.16);
+    box-shadow: none;
+  }
+  #hud-to-rule-them-all .hudtra-pool-state {
+    margin-left: auto;
+    font-size: 0.7em;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    color: color-mix(in srgb, var(--hudtra-pool-c) 62%, white);
+  }
+
+  /* Used up for this turn: the tile steps back. */
+  #hud-to-rule-them-all .hudtra-pool.spent {
+    border-color: var(--hudtra-line);
+    background: var(--hudtra-bg-2);
+  }
+  #hud-to-rule-them-all .hudtra-pool.spent .hudtra-pool-shape { opacity: 0.45; }
+  #hud-to-rule-them-all .hudtra-pool.spent .hudtra-pool-name { color: var(--hudtra-text-dim); }
+  #hud-to-rule-them-all .hudtra-pool.spent .hudtra-pool-state { color: var(--hudtra-text-faint); }
+  /* Barred by a condition (Stunned and its kin) or closed by Slow, rather than used:
+     hatched, so it reads as "not the creature's doing" - the pips are drawn spent
+     either way. */
+  #hud-to-rule-them-all .hudtra-pool.blocked {
+    border-style: dashed;
+    border-color: var(--hudtra-line-3);
+    background:
+      repeating-linear-gradient(135deg, rgb(255 255 255 / 0.04) 0 0.3em, transparent 0.3em 0.6em),
+      var(--hudtra-bg-2);
+  }
+  #hud-to-rule-them-all .hudtra-pool.blocked .hudtra-pool-shape { background: var(--hudtra-text-faint); }
+  #hud-to-rule-them-all .hudtra-pool.blocked .hudtra-pool-name { color: var(--hudtra-text-dim); }
+  #hud-to-rule-them-all .hudtra-pool.blocked .hudtra-pool-state {
+    max-width: 8.5em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--hudtra-danger-ink);
+  }
+  /* Mid-Extra-Attack: the action is spent, but on attacking, and attacks are still
+     owed. Lit rather than dimmed - this is the moment the tile matters most. */
+  #hud-to-rule-them-all .hudtra-pool.attacking {
+    border-color: var(--hudtra-pool-c);
+    box-shadow: 0 0 0 0.12em color-mix(in srgb, var(--hudtra-pool-c) 25%, transparent);
+  }
+  #hud-to-rule-them-all .hudtra-pool.attacking .hudtra-pool-state {
+    color: var(--hudtra-pool-c);
+    font-weight: 600;
+  }
+  /* The GM's manual correction handle. Only a cursor and a lift - the tiles are a
+     readout first, and must not start looking like a row of buttons. */
+  #hud-to-rule-them-all .hudtra-pool.adjustable { cursor: pointer; }
+  #hud-to-rule-them-all .hudtra-pool.adjustable:hover {
+    background: color-mix(in srgb, var(--hudtra-pool-c) 18%, var(--hudtra-bg));
+  }
+
+  /* SPOTLIGHT: pointing at a tile picks out everything that pool pays for. The other
+     slots step back, the matching ones take the tile's colour - "what can I still do
+     with my bonus action" answered without reading a single icon. */
+  #hud-to-rule-them-all .hudtra-frame:has(.hudtra-pool[data-pool="action"]:hover) .hudtra-slot:not(.hudtra-empty, [data-type="action"]),
+  #hud-to-rule-them-all .hudtra-frame:has(.hudtra-pool[data-pool="bonus"]:hover) .hudtra-slot:not(.hudtra-empty, [data-type="bonus"]),
+  #hud-to-rule-them-all .hudtra-frame:has(.hudtra-pool[data-pool="reaction"]:hover) .hudtra-slot:not(.hudtra-empty, [data-type="reaction"]),
+  #hud-to-rule-them-all .hudtra-frame:has(.hudtra-pool[data-pool="legendary"]:hover) .hudtra-slot:not(.hudtra-empty, [data-type="legendary"]) {
+    opacity: 0.25;
+  }
+  #hud-to-rule-them-all .hudtra-frame:has(.hudtra-pool[data-pool="action"]:hover) .hudtra-slot[data-type="action"],
+  #hud-to-rule-them-all .hudtra-frame:has(.hudtra-pool[data-pool="bonus"]:hover) .hudtra-slot[data-type="bonus"],
+  #hud-to-rule-them-all .hudtra-frame:has(.hudtra-pool[data-pool="reaction"]:hover) .hudtra-slot[data-type="reaction"],
+  #hud-to-rule-them-all .hudtra-frame:has(.hudtra-pool[data-pool="legendary"]:hover) .hudtra-slot[data-type="legendary"] {
+    border-color: var(--hudtra-slot-c);
+    box-shadow: 0 0 0 0.14em color-mix(in srgb, var(--hudtra-slot-c) 30%, transparent);
+  }
+
+  /* ---- spell slots, beside the tiles ----
+     BESIDE, not under, and in columns: stacked, nine levels of slots are taller than
+     the hotbar itself and the whole bar grows to match. A column holds as many chips
+     as the bar has room for at its height. */
+  #hud-to-rule-them-all .hudtra-spellslots {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(4, auto);
+    align-content: center;
+    gap: 0.25em 0.3em;
+  }
+  #hud-to-rule-them-all .hudtra-frame[data-rows="1"] .hudtra-spellslots { grid-template-rows: repeat(3, auto); }
+  #hud-to-rule-them-all .hudtra-frame[data-rows="3"] .hudtra-spellslots { grid-template-rows: repeat(6, auto); }
+  #hud-to-rule-them-all .hudtra-frame[data-rows="4"] .hudtra-spellslots { grid-template-rows: repeat(8, auto); }
+  #hud-to-rule-them-all .hudtra-level {
+    display: flex;
+    align-items: center;
+    gap: 0.45em;
+    padding: 0.22em 0.5em;
+    border: 1px solid var(--hudtra-line);
+    border-radius: 0.45em;
+    background: var(--hudtra-bg-2);
+    font-size: 0.76em;
+    line-height: 1.3;
+  }
+  #hud-to-rule-them-all .hudtra-level-badge {
+    min-width: 0.9em;
+    text-align: center;
+    font: 600 1em/1 var(--hudtra-font-num);
+    color: var(--hudtra-text-2);
+  }
+  #hud-to-rule-them-all .hudtra-level-slots {
+    font: 600 1em/1 var(--hudtra-font-num);
+    font-variant-numeric: tabular-nums;
+    color: var(--hudtra-text);
+  }
+  /* No slots left at this level. Still readable - "0 of 3" is the answer to the
+     question being asked - just clearly spent. */
+  #hud-to-rule-them-all .hudtra-level.empty { opacity: 0.5; }
+  #hud-to-rule-them-all .hudtra-level.empty .hudtra-level-slots { text-decoration: line-through; }
+  /* Pact Magic: its own pool, refilled on a short rest, so it is set apart from the
+     leveled slots rather than reading as one of them. */
+  #hud-to-rule-them-all .hudtra-level.pact {
+    border-style: dashed;
+    border-color: var(--hudtra-line-3);
+  }
+  /* One pip per slot: a resource you can count without reading. */
+  #hud-to-rule-them-all .hudtra-spell-pips {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.22em;
+  }
+  #hud-to-rule-them-all .hudtra-spell-pip {
+    width: 0.62em;
+    height: 0.62em;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    background: var(--hudtra-spell);
+    box-shadow: 0 0 0.3em color-mix(in srgb, var(--hudtra-spell) 45%, transparent);
+  }
+  /* Spent: an outline, not a gap. A slot you cannot see is one you cannot count - the
+     empty ring is what makes "one of four left" readable without the number. */
+  #hud-to-rule-them-all .hudtra-spell-pip.spent {
+    background: transparent;
+    border-color: var(--hudtra-text-faint);
+    box-shadow: none;
+  }
+  /* The purse, with the spell slots while the gold-for-components rule is on. */
+  #hud-to-rule-them-all .hudtra-purse {
+    display: flex;
+    align-items: center;
+    gap: 0.35em;
+    padding: 0.22em 0.5em;
+    font: 600 0.76em/1.3 var(--hudtra-font-num);
+    font-variant-numeric: tabular-nums;
+    color: var(--hudtra-coin);
+    white-space: nowrap;
+  }
+
+  /* ================================================================
+     WHAT CAN I DO - the category tabs and the slot grid
+     ================================================================ */
+  #hud-to-rule-them-all .hudtra-board {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 0.2em;
+  }
+  /* The tabs on the left, the bar's own tools on the right, one line above the grid. */
+  #hud-to-rule-them-all .hudtra-board-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.45em;
+  }
+
+  /* BG3's row of category buttons, on top of the grid they narrow. A lens, not an
+     arrangement: clicking one packs the grid down to that category. */
+  #hud-to-rule-them-all .hudtra-tabs {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25em;
+    /* The tabs measure the room they are left beside the tools, not the screen: see
+       the label rules below. */
+    container: hudtra-tabs / inline-size;
+  }
+  #hud-to-rule-them-all .hudtra-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    height: 2.1em;
+    padding: 0 0.66em;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 0.8em;
+    font-weight: 500;
+    color: var(--hudtra-text-dim);
+    white-space: nowrap;
+    transition: color var(--hudtra-anim), background-color var(--hudtra-anim);
+  }
+  #hud-to-rule-them-all .hudtra-tab i { font-size: 0.92em; }
+  #hud-to-rule-them-all .hudtra-tab:hover {
+    color: var(--hudtra-text);
+    background: rgb(255 255 255 / 0.05);
+  }
+  #hud-to-rule-them-all .hudtra-tab.on {
+    color: var(--hudtra-text);
+    background: var(--hudtra-bg-3);
+    border-color: #3b4a5e;
+  }
+  #hud-to-rule-them-all .hudtra-tab-n {
+    font: 600 0.92em/1 var(--hudtra-font-num);
+    font-variant-numeric: tabular-nums;
+    color: var(--hudtra-text-faint);
+  }
+  #hud-to-rule-them-all .hudtra-tab.on .hudtra-tab-n { color: var(--hudtra-text-2); }
+  /* Short of room the labels go before anything wraps: icon and count still tell the
+     tabs apart, and each keeps its name in its tooltip. How much room "short" is
+     depends on how many tabs there are, hence one step per count - each the widest
+     set of that many with two-digit counts, measured with the bundled fonts, plus a
+     little slack. Only on a strip too narrow even for the bare icons do they wrap
+     onto a second line. */
+  @container hudtra-tabs (max-width: 46.5em) {
+    #hud-to-rule-them-all .hudtra-tabs:has(> :nth-child(7)) .hudtra-tab-label { display: none; }
+  }
+  @container hudtra-tabs (max-width: 41em) {
+    #hud-to-rule-them-all .hudtra-tabs:has(> :nth-child(6)) .hudtra-tab-label { display: none; }
+  }
+  @container hudtra-tabs (max-width: 35em) {
+    #hud-to-rule-them-all .hudtra-tabs:has(> :nth-child(5)) .hudtra-tab-label { display: none; }
+  }
+  @container hudtra-tabs (max-width: 28.2em) {
+    #hud-to-rule-them-all .hudtra-tabs:has(> :nth-child(4)) .hudtra-tab-label { display: none; }
+  }
+  @container hudtra-tabs (max-width: 21.1em) {
+    #hud-to-rule-them-all .hudtra-tabs:has(> :nth-child(3)) .hudtra-tab-label { display: none; }
+  }
+  @container hudtra-tabs (max-width: 13.7em) {
+    #hud-to-rule-them-all .hudtra-tab-label { display: none; }
+  }
+
+  /* ---- the slot grid (BG3) ----
+     One headerless field of slots, `--hudtra-rows` tall (the +/- buttons write it),
+     filling column-first. */
+  #hud-to-rule-them-all .hudtra-groups {
+    display: flex;
+    min-width: 0;
     overflow-x: auto;
-    /* Room for the hover lift/glow so it isn't clipped by the scroll container. */
-    padding: 0.35em 0.2em 0.25em;
+    /* Room for the hover lift and ring so the scroll container doesn't clip them. */
+    padding: 0.3em 0.25em 0.25em;
     scrollbar-width: thin;
-    scrollbar-color: var(--hudtra-gold-dark) transparent;
+    scrollbar-color: var(--hudtra-line-2) transparent;
   }
   /* More tiles than fit: the free space can be grabbed and dragged sideways
      (CombatHUD#onPanStart). Filled slots keep their own cursor - dragging one
@@ -599,196 +875,55 @@
   #hud-to-rule-them-all .hudtra-groups.pannable .hudtra-slot.hudtra-empty { cursor: grab; }
   #hud-to-rule-them-all .hudtra-groups.panning,
   #hud-to-rule-them-all .hudtra-groups.panning * { cursor: grabbing !important; user-select: none; }
-  /* Keeps a folded group as tall as an unfolded one, so folding the passives away
-     doesn't drop the whole bar's height by a row and shift everything under the
-     pointer. Two slot rows plus the header line. */
+  /* The field has to REACH the far edge, or the painted empty slots stop where the
+     filled ones do and the bar looks half-drawn. Every wrapper between the scroller
+     and the grid has to hand the width through. */
   #hud-to-rule-them-all .hudtra-group {
-    min-height: calc(2 * var(--hudtra-slot) + 1.6em);
+    flex: 1 1 auto;
+    min-width: 0;
   }
-
-  /* ---- category tabs above the grid (played creatures only) ----
-     BG3's row of category buttons. They sit ON the frame's top edge, which is what
-     makes them read as tabs of the bar rather than as a second toolbar floating
-     above it - the mistake the old spell strip made. */
-  #hud-to-rule-them-all .hudtra-tabs {
-    display: flex;
-    align-items: flex-end;
-    flex-wrap: wrap;
-    gap: 0.3em;
-    padding-bottom: 0.35em;
-    border-bottom: 1px solid rgb(200 163 82 / 0.25);
-  }
-  #hud-to-rule-them-all .hudtra-tab {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4em;
-    padding: 0.2em 0.6em;
-    border: 1px solid var(--hudtra-gold-dark);
-    border-bottom: none;
-    border-radius: 0.35em 0.35em 0 0;
-    background: rgb(0 0 0 / 0.35);
-    color: var(--hudtra-text-dim);
-    font-size: 0.78em;
-    text-transform: uppercase;
-    letter-spacing: 0.07em;
-  }
-  #hud-to-rule-them-all .hudtra-tab:hover { color: var(--hudtra-text); border-color: var(--hudtra-gold); }
-  #hud-to-rule-them-all .hudtra-tab.on {
-    color: var(--hudtra-gold-bright);
-    border-color: var(--hudtra-gold);
-    background: linear-gradient(180deg, rgb(236 209 147 / 0.18), transparent);
-  }
-  #hud-to-rule-them-all .hudtra-tab-n {
-    font-variant-numeric: tabular-nums;
-    opacity: 0.7;
-  }
-
-  /* ---- spell slots, beside the pools in the resource cluster ----
-     BESIDE, not under: stacked, nine rows of resources are taller than the hotbar
-     itself and the whole bar grows to match. Two short stacks stay as tall as the
-     slots next to them. */
-  #hud-to-rule-them-all .hudtra-spellslots {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.15em;
-    padding-left: 0.55em;
-    border-left: 1px solid rgb(200 163 82 / 0.25);
-  }
-  #hud-to-rule-them-all .hudtra-spellslots .hudtra-level {
-    padding: 0.05em 0.35em;
-    font-size: 0.78em;
-  }
-  #hud-to-rule-them-all .hudtra-level {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 0.35em;
-    padding: 0.15em 0.45em;
-    border: 1px solid var(--hudtra-gold-dark);
-    border-radius: 0.4em;
-    background: rgb(0 0 0 / 0.35);
-    font-size: 0.85em;
-    line-height: 1.4;
-  }
-  #hud-to-rule-them-all .hudtra-level-badge {
-    min-width: 1.1em;
-    text-align: center;
-    font-weight: 600;
-    color: var(--hudtra-gold-bright);
-  }
-  #hud-to-rule-them-all .hudtra-level-slots {
-    font-variant-numeric: tabular-nums;
-    color: var(--hudtra-text);
-  }
-  /* No slots left at this level. Still readable - "0 of 3" is the answer to the
-     question being asked - just clearly spent. */
-  #hud-to-rule-them-all .hudtra-level.empty { opacity: 0.55; }
-  #hud-to-rule-them-all .hudtra-level.empty .hudtra-level-slots { text-decoration: line-through; }
-  /* Pact Magic: its own pool, refilled on a short rest, so it is set apart from the
-     leveled slots above it rather than reading as one of them. */
-  #hud-to-rule-them-all .hudtra-level.pact { border-style: dashed; }
-  /* One pip per slot, same language as the economy row's pips: a resource you can
-     count without reading. Smaller than those, because a spell level is a readout on
-     a chip and the pools are the bar's headline number. */
-  #hud-to-rule-them-all .hudtra-spell-pips {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.2em;
-  }
-  #hud-to-rule-them-all .hudtra-spell-pip {
-    width: 0.5em;
-    height: 0.5em;
-    border: 1px solid transparent;
-    border-radius: 50%;
-    background: var(--hudtra-gold);
-    box-shadow: 0 0 0.25em rgb(200 163 82 / 0.55);
-  }
-  /* Spent: an outline, not a gap. --hudtra-spent is nearly invisible against the
-     chip's own dark ground, and a slot you cannot see is one you cannot count - the
-     empty ring is what makes "one of four left" readable without the number. */
-  #hud-to-rule-them-all .hudtra-spell-pip.spent {
-    background: transparent;
-    border-color: var(--hudtra-gold-dark);
-    box-shadow: none;
-  }
-
   #hud-to-rule-them-all .hudtra-sections {
     display: flex;
-    align-items: flex-start;
-    gap: 0.5em;
+    width: 100%;
   }
-  /* Only ever matches when a group actually has several sections - an unsectioned
-     group renders exactly one grid, so no divider can appear on it. */
-  #hud-to-rule-them-all .hudtra-entries + .hudtra-entries {
-    border-left: 1px dashed rgb(200 163 82 / 0.22);
-    padding-left: 0.5em;
-  }
-  /* Exhausted pool: the whole group's slots go dark and colourless. Distinct from
-     .locked below, which brands individual slots with a padlock. */
-  #hud-to-rule-them-all .hudtra-group.exhausted .hudtra-entries {
-    filter: grayscale(0.75) brightness(0.55);
-  }
-  /* THE SLOT FIELD, in both layouts. These two were the whole visual gap between the
-     played grid and the GM's pool columns: the field was painted only behind the grid,
-     and the row count was fixed at 2 outside it - so the same slots, in the same
-     two-row column flow, read as a hotbar on one bar and as a loose row of icons on
-     the other. That was never a design decision, only the order things were built in:
-     the columns are the original bar, and everything since went into the grid.
-     What stays different is what the two layouts actually disagree about - headers,
-     tabs, and whether an arrangement is remembered. */
+  /* THE EMPTY SLOTS ARE PAINTED, NOT RENDERED: a tiled SVG frame behind the grid, one
+     tile per slot pitch. That is what makes the field a full rectangle at every width
+     and every scale without anybody measuring how many columns fit - and it costs no
+     DOM, which matters on a bar that already builds a tooltip per slot. The explicit
+     height keeps the painted field from running past the last row. */
   #hud-to-rule-them-all .hudtra-entries {
     display: grid;
     grid-auto-flow: column;
     grid-template-rows: repeat(var(--hudtra-rows, 2), var(--hudtra-slot));
-    gap: 0.3em;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Crect x='1' y='1' width='90.3' height='90.3' rx='10' fill='rgb(0,0,0,0.22)' stroke='rgb(200,163,82,0.22)' stroke-width='2' stroke-dasharray='7 5'/%3E%3C/svg%3E");
-    background-size: calc(var(--hudtra-slot) + 0.3em) calc(var(--hudtra-slot) + 0.3em);
+    gap: var(--hudtra-slot-gap);
+    width: 100%;
+    justify-content: start;
+    height: calc(var(--hudtra-rows, 2) * var(--hudtra-slot) + (var(--hudtra-rows, 2) - 1) * var(--hudtra-slot-gap));
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Crect x='1' y='1' width='89.2' height='89.2' rx='15' fill='rgb(255,255,255,0.025)' stroke='rgb(148,163,184,0.2)' stroke-width='1.5' stroke-dasharray='6 5'/%3E%3C/svg%3E");
+    background-size: calc(var(--hudtra-slot) + var(--hudtra-slot-gap)) calc(var(--hudtra-slot) + var(--hudtra-slot-gap));
     background-repeat: repeat;
     /* The painted field is exactly as tall as the rows, so a half-drawn row can never
        appear under the last one. */
     background-clip: content-box;
   }
 
-  /* ---- the played-creature grid (BG3) ----
-     One headerless field of slots, `--hudtra-rows` tall (the +/- buttons write it).
-     THE EMPTY SLOTS ARE PAINTED, NOT RENDERED: a tiled SVG frame behind the grid,
-     one tile per slot pitch. That is what makes the field a full rectangle at every
-     width and every scale without anybody measuring how many columns fit - and it
-     costs no DOM, which matters on a bar that already builds a tooltip per slot. */
-  #hud-to-rule-them-all .hudtra-groups.hudtra-grid { gap: 0; }
-  /* The field has to REACH the far edge, or the painted empty slots stop where the
-     filled ones do and the bar looks half-drawn. Every wrapper between the flex row
-     and the grid has to hand the width through. */
-  #hud-to-rule-them-all .hudtra-grid .hudtra-group {
-    min-height: 0;
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-  #hud-to-rule-them-all .hudtra-grid .hudtra-sections { width: 100%; }
-  /* Grid-only: the field has to REACH the far edge here, because this layout is one
-     headerless run across the whole bar rather than a column sized to its contents.
-     The explicit height keeps the painted field from running past the last row once
-     the element is stretched. */
-  #hud-to-rule-them-all .hudtra-grid .hudtra-entries {
-    width: 100%;
-    justify-content: start;
-    height: calc(var(--hudtra-rows, 2) * var(--hudtra-slot) + (var(--hudtra-rows, 2) - 1) * 0.3em);
-  }
-
   #hud-to-rule-them-all .hudtra-slot {
+    /* The slot's own pool colour, for its hover ring; no pool, no colour of its own. */
+    --hudtra-slot-c: var(--hudtra-pool-c, var(--hudtra-accent));
     position: relative;
     width: var(--hudtra-slot);
     height: var(--hudtra-slot);
     overflow: hidden;
-    border: 1px solid var(--hudtra-gold-dark);
-    border-radius: 0.35em;
-    background: radial-gradient(circle at 30% 25%, #3a322b, #1b1613);
-    box-shadow: inset 0 0 0.5em rgb(0 0 0 / 0.8);
+    border: 1px solid var(--hudtra-line-2);
+    border-radius: 0.55em;
+    background: var(--hudtra-bg-2);
+    box-shadow: 0 0.1em 0.25em rgb(0 0 0 / 0.35);
     transition:
       transform var(--hudtra-anim),
       border-color var(--hudtra-anim),
-      box-shadow var(--hudtra-anim);
+      box-shadow var(--hudtra-anim),
+      opacity var(--hudtra-anim),
+      filter var(--hudtra-anim);
   }
   /* An empty cell of the grid. It is there to be dropped on, not to be seen: the
      painted field behind it already draws the frame, so this one contributes nothing
@@ -799,6 +934,25 @@
     background: none;
     box-shadow: none;
   }
+  #hud-to-rule-them-all .hudtra-slot img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border: none;
+  }
+  #hud-to-rule-them-all .hudtra-slot > i {
+    font-size: 1.3em;
+    color: var(--hudtra-text-2);
+  }
+  #hud-to-rule-them-all .hudtra-slot:hover {
+    transform: translateY(-0.1em);
+    border-color: var(--hudtra-slot-c);
+    box-shadow:
+      0 0 0 0.16em color-mix(in srgb, var(--hudtra-slot-c) 28%, transparent),
+      0 0.3em 0.7em rgb(0 0 0 / 0.45);
+    z-index: 1;
+  }
   /* :not(.drop-target) so the empty cell still lights up as a drop target - the
      pointer is over it while a drag hovers it, and a plain :hover rule would outrank
      the highlight and swallow it. */
@@ -807,150 +961,94 @@
     border-color: transparent;
     box-shadow: none;
   }
-  #hud-to-rule-them-all .hudtra-slot img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    border: none;
-  }
-  #hud-to-rule-them-all .hudtra-slot > i {
-    font-size: 1.35em;
-    color: var(--hudtra-text);
-    text-shadow: 0 1px 2px #000;
-  }
-  #hud-to-rule-them-all .hudtra-slot:hover {
-    transform: translateY(-0.12em);
-    border-color: var(--hudtra-gold-bright);
-    box-shadow:
-      0 0 0.6em rgb(236 209 147 / 0.45),
-      inset 0 0 0.5em rgb(0 0 0 / 0.8);
-    z-index: 1;
-  }
   /* Arranging (see hud.mjs #onSlotDragStart). The dragged slot fades where it came
      from, the one under the pointer lights up in the same blue the config dialog's
      drop zones use - the two gestures are the same gesture. Deliberately no
      `cursor: grab`: a slot is a button first, and clicking it is what nearly every
      press is for. */
-  #hud-to-rule-them-all .hudtra-slot.dragging {
-    opacity: 0.4;
-  }
+  #hud-to-rule-them-all .hudtra-slot.dragging { opacity: 0.35; }
   #hud-to-rule-them-all .hudtra-slot.drop-target {
     border-color: var(--color-border-highlight, #7ba7d7);
     box-shadow:
-      0 0 0.6em rgb(123 167 215 / 0.6),
-      inset 0 0 0.5em rgb(0 0 0 / 0.8);
+      0 0 0 0.16em rgb(123 167 215 / 0.35),
+      0 0 0.6em rgb(123 167 215 / 0.55);
     z-index: 1;
   }
   /* Passive features are read-only reference cards, not buttons that "do"
      something - the dashed frame sets them apart from usable slots. */
-  #hud-to-rule-them-all .hudtra-group[data-group="passive"] .hudtra-slot {
+  #hud-to-rule-them-all .hudtra-slot[data-type="passive"] {
     border-style: dashed;
     opacity: 0.85;
   }
 
-  /* Cost marker: the same shape and colour the pool wears in the resource column, so
-     "green circle" means the same thing in both places. Only in the grid - in the
-     grouped layout the column header already says it, and a marker on every slot
-     would just be noise. */
-  /* BOTTOM-LEFT, on its own backing plate. Slot art is whatever the content shipped,
-     so a coloured pip sitting straight on it is a coin flip - a green circle on Fire
-     Bolt's green beam is invisible. The plate is a fixed dark square with a drop
-     shadow, which makes the marker read the same on every icon. */
+  /* COST MARKER, bottom-left: the same shape and colour the pool wears on its tile,
+     so "green circle" means the same thing in both places. On its own backing plate,
+     because slot art is whatever the content shipped and a coloured pip straight on
+     it is a coin flip - a green circle on Fire Bolt's green beam is invisible. */
   #hud-to-rule-them-all .hudtra-cost { display: none; }
   #hud-to-rule-them-all .hudtra-grid .hudtra-cost {
     display: grid;
     place-items: center;
     position: absolute;
-    left: 0.12em;
-    bottom: 0.12em;
+    left: 0.14em;
+    bottom: 0.14em;
     width: 1.05em;
     height: 1.05em;
-    border-radius: 0.18em;
-    background: rgb(0 0 0 / 0.72);
-    box-shadow: 0 0.05em 0.25em rgb(0 0 0 / 0.9);
+    border-radius: 0.3em;
+    background: rgb(15 20 25 / 0.82);
+    box-shadow: 0 0.05em 0.2em rgb(0 0 0 / 0.8);
+    /* Over the charge counter, which can run wide ("18/20"): what a slot costs is
+       the one thing on it that must never be covered. */
+    z-index: 1;
   }
   #hud-to-rule-them-all .hudtra-cost > i {
     width: 0.58em;
     height: 0.58em;
-    background: var(--hudtra-pool-c, var(--hudtra-gold));
-    filter: drop-shadow(0 0 0.2em color-mix(in oklab, var(--hudtra-pool-c, var(--hudtra-gold)) 60%, transparent));
-  }
-  #hud-to-rule-them-all .hudtra-cost[data-pool="action"] > i {
-    --hudtra-pool-c: var(--hudtra-pool-action);
-    border-radius: 50%;
-  }
-  #hud-to-rule-them-all .hudtra-cost[data-pool="bonus"] > i {
-    --hudtra-pool-c: var(--hudtra-pool-bonus);
-    clip-path: polygon(50% 0, 100% 100%, 0 100%);
-  }
-  #hud-to-rule-them-all .hudtra-cost[data-pool="reaction"] > i {
-    --hudtra-pool-c: var(--hudtra-pool-reaction);
-    transform: rotate(45deg) scale(0.85);
-    border-radius: 0.1em;
-  }
-  #hud-to-rule-them-all .hudtra-cost[data-pool="legendary"] > i {
-    --hudtra-pool-c: var(--hudtra-pool-legendary);
-    clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+    background: var(--hudtra-pool-c, var(--hudtra-accent));
   }
   /* "other" and "passive" have no cost to state. */
-  #hud-to-rule-them-all .hudtra-cost[data-pool="other"],
-  #hud-to-rule-them-all .hudtra-cost[data-pool="passive"] { display: none; }
+  #hud-to-rule-them-all .hudtra-cost:is([data-pool="other"], [data-pool="passive"]) { display: none; }
 
-  /* The pool this slot draws from is used up. In the grouped bar the whole column goes
-     dark; in the grid there is no column, so the slot carries it. */
+  /* The pool this slot draws from is used up: the slot carries it, there being no
+     column to grey out in the grid. */
   #hud-to-rule-them-all .hudtra-grid .hudtra-slot.spent {
-    filter: grayscale(0.75) brightness(0.55);
+    filter: grayscale(0.8) brightness(0.55);
   }
-  /* No slot left that could pay for this spell. Greyed in BOTH layouts, because it is
-     a fact about the spell and not about the column it happens to sit in - and greyed
-     rather than hidden: what you cannot cast this round you can still read, and it
-     comes back by itself after a rest. */
+  /* No slot left that could pay for this spell. Greyed rather than hidden: what you
+     cannot cast this round you can still read, and it comes back by itself after a
+     rest. */
   #hud-to-rule-them-all .hudtra-slot.unavailable {
     filter: grayscale(0.85) brightness(0.5);
   }
   #hud-to-rule-them-all .hudtra-slot.unavailable:hover {
     filter: grayscale(0.5) brightness(0.75);
   }
-
-  /* Rows control, BG3's +/- beside End Turn. */
-  #hud-to-rule-them-all .hudtra-rows {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.25em;
-    flex: 0 0 auto;
-  }
-  #hud-to-rule-them-all .hudtra-rows button {
-    width: 1.6em;
-    height: 1.6em;
-    border: 1px solid var(--hudtra-gold-dark);
-    border-radius: 0.3em;
-    background: rgb(0 0 0 / 0.35);
-    color: var(--hudtra-gold);
-    font-size: 0.85em;
-  }
-  #hud-to-rule-them-all .hudtra-rows button:hover:not(:disabled) { border-color: var(--hudtra-gold-bright); }
-  #hud-to-rule-them-all .hudtra-rows button:disabled { opacity: 0.35; cursor: default; }
-
   /* Locked mid-Extra-Attack: only attack activities stay live, everything else
-     gets the padlock treatment. */
+     gets the padlock treatment... */
   #hud-to-rule-them-all .hudtra-slot.locked {
     filter: grayscale(0.9) brightness(0.6);
   }
   #hud-to-rule-them-all .hudtra-slot.locked:hover {
     transform: none;
-    border-color: var(--hudtra-gold-dark);
-    box-shadow: inset 0 0 0.5em rgb(0 0 0 / 0.8);
+    border-color: var(--hudtra-line-2);
+    box-shadow: 0 0.1em 0.25em rgb(0 0 0 / 0.35);
   }
   #hud-to-rule-them-all .hudtra-lock {
     position: absolute;
     inset: 0;
     display: grid;
     place-items: center;
-    background: rgb(0 0 0 / 0.35);
-    color: var(--hudtra-gold-bright);
-    font-size: 1em;
-    text-shadow: 0 1px 3px #000;
+    background: rgb(15 20 25 / 0.4);
+    color: var(--hudtra-text-2);
+    font-size: 0.95em;
+  }
+  /* ...and the attacks that are still owed are ringed in the action's colour, so the
+     few live slots stand out from the padlocked rest at a glance. */
+  #hud-to-rule-them-all .hudtra-slot.chained {
+    border-color: var(--hudtra-pool-action);
+    box-shadow:
+      0 0 0 0.14em color-mix(in srgb, var(--hudtra-pool-action) 35%, transparent),
+      0 0 0.7em color-mix(in srgb, var(--hudtra-pool-action) 30%, transparent);
   }
 
   /* Priced material component (gold-for-components house rule). TOP-LEFT, shared
@@ -959,166 +1057,132 @@
      short, which also greys the slot (.unavailable). */
   #hud-to-rule-them-all .hudtra-gold {
     position: absolute;
-    left: 0.12em;
-    top: 0.12em;
+    left: 0.14em;
+    top: 0.14em;
     display: grid;
     place-items: center;
-    width: 1.15em;
-    height: 1.15em;
-    border: 1px solid var(--hudtra-gold-dark);
+    width: 1.2em;
+    height: 1.2em;
     border-radius: 50%;
-    background: rgb(0 0 0 / 0.85);
+    background: rgb(15 20 25 / 0.85);
+    box-shadow: inset 0 0 0 1px var(--hudtra-line-3);
     font-size: 0.7em;
     color: var(--hudtra-text-dim);
   }
   #hud-to-rule-them-all .hudtra-gold.spends {
-    border-color: var(--hudtra-gold);
-    color: var(--hudtra-gold-bright);
-    box-shadow: 0 0 0.35em rgb(236 209 147 / 0.55);
+    color: var(--hudtra-coin);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--hudtra-coin) 60%, transparent),
+      0 0 0.35em color-mix(in srgb, var(--hudtra-coin) 45%, transparent);
   }
   #hud-to-rule-them-all .hudtra-gold.short {
-    border-color: var(--hudtra-danger);
-    color: #ff8a7a;
-    box-shadow: none;
+    color: var(--hudtra-danger-ink);
+    box-shadow: inset 0 0 0 1px var(--hudtra-danger);
   }
-
-  /* The purse, under the spell slots while the house rule is on. */
-  #hud-to-rule-them-all .hudtra-purse {
-    display: flex;
-    align-items: center;
-    gap: 0.3em;
-    margin-top: 0.1em;
-    padding: 0.05em 0.35em;
-    font-size: 0.78em;
-    font-variant-numeric: tabular-nums;
-    color: var(--hudtra-gold-bright);
-    white-space: nowrap;
-  }
-  #hud-to-rule-them-all .hudtra-purse i { color: var(--hudtra-gold); }
-
-  /* Charges/uses: gold, bottom-right. */
+  /* Charges/uses, bottom-right. */
   #hud-to-rule-them-all .hudtra-uses {
     position: absolute;
-    right: 0.1em;
-    bottom: 0.1em;
-    min-width: 1.3em;
-    padding: 0.1em 0.25em;
-    border: 1px solid var(--hudtra-gold-dark);
-    border-radius: 0.3em;
-    background: rgb(0 0 0 / 0.85);
-    font-size: 0.62em;
+    right: 0.12em;
+    bottom: 0.12em;
+    min-width: 1.5em;
+    padding: 0.18em 0.26em;
+    border-radius: 0.35em;
+    background: rgb(15 20 25 / 0.85);
+    font: 600 0.6em/1 var(--hudtra-font-num);
+    font-variant-numeric: tabular-nums;
     text-align: center;
-    color: var(--hudtra-gold-bright);
+    color: var(--hudtra-text);
   }
   /* How a weapon is used (1H / 2H / thrown), TOP-RIGHT: the only free corner. A
      readout; a right-click on the slot cycles it. */
   #hud-to-rule-them-all .hudtra-mode {
     position: absolute;
-    top: 0.1em;
-    right: 0.1em;
-    min-width: 1.3em;
-    padding: 0.1em 0.25em;
-    border: 1px solid var(--hudtra-gold-dark);
-    border-radius: 0.3em;
-    background: rgb(0 0 0 / 0.85);
-    font-size: 0.62em;
-    font-weight: bold;
-    line-height: 1.1;
+    top: 0.12em;
+    right: 0.12em;
+    min-width: 1.5em;
+    padding: 0.18em 0.3em;
+    border-radius: 0.35em;
+    background: rgb(15 20 25 / 0.85);
+    font: 700 0.6em/1 var(--hudtra-font-num);
+    letter-spacing: 0.02em;
     text-align: center;
-    color: var(--hudtra-gold-bright);
+    color: var(--hudtra-text-2);
   }
   #hud-to-rule-them-all .hudtra-mode:is([data-mode="thrown"], [data-mode="thrown-offhand"], [data-mode="ranged"]) {
     color: var(--hudtra-hp-temp);
   }
   /* Attacks left inside this action. TOP-LEFT: the cost marker owns bottom-left and
-     the gold charge counter owns bottom-right - and one slot really can carry all
-     three at once, so none of them may share a corner. A square, because it holds one
+     the charge counter owns bottom-right - and one slot really can carry all three
+     at once, so none of them may share a corner. A square, because it holds one
      number. */
   #hud-to-rule-them-all .hudtra-attacks {
     position: absolute;
-    left: 0.12em;
-    top: 0.12em;
+    left: 0.14em;
+    top: 0.14em;
     display: grid;
     place-items: center;
-    width: 1.15em;
-    height: 1.15em;
-    border: 1px solid color-mix(in oklab, var(--hudtra-pool-action) 60%, black);
-    border-radius: 0.15em;
-    background: rgb(0 0 0 / 0.85);
-    font-size: 0.68em;
+    width: 1.25em;
+    height: 1.25em;
+    border-radius: 0.3em;
+    background: rgb(15 20 25 / 0.85);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hudtra-pool-action) 55%, transparent);
+    font: 700 0.68em/1 var(--hudtra-font-num);
     font-variant-numeric: tabular-nums;
-    color: color-mix(in oklab, var(--hudtra-pool-action) 55%, white);
+    color: var(--hudtra-pool-action);
   }
 
-  /* ---- turn controls ---- */
-  #hud-to-rule-them-all .hudtra-controls {
+  /* ---- the bar's own tools ----
+     Rows +/-, the gear and the refill, at the grid's top-right corner, as tall as the
+     tabs beside them - and on the right even for a creature with no tabs at all. */
+  #hud-to-rule-them-all .hudtra-tools {
+    flex: none;
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.45em;
-    flex: 0 0 auto;
+    gap: 0.15em;
+    margin-left: auto;
   }
-  #hud-to-rule-them-all .hudtra-end-turn {
-    width: 3.2em;
-    height: 3.2em;
-    border: 2px solid var(--hudtra-gold);
-    border-radius: 50%;
-    background:
-      radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.18), transparent 55%),
-      linear-gradient(180deg, #8a6a24, #4c3812);
-    color: var(--hudtra-gold-bright);
-    font-size: 1.05em;
-    box-shadow: 0 0.15em 0.5em rgb(0 0 0 / 0.6);
-    transition: border-color var(--hudtra-anim), box-shadow var(--hudtra-anim);
-  }
-  #hud-to-rule-them-all .hudtra-end-turn:hover {
-    border-color: var(--hudtra-gold-bright);
-    box-shadow: 0 0 0.7em rgb(236 209 147 / 0.5);
-  }
-  #hud-to-rule-them-all .hudtra-reset {
-    width: 2em;
-    height: 2em;
-    border: 1px solid var(--hudtra-gold-dark);
-    border-radius: 50%;
-    background: rgb(0 0 0 / 0.35);
-    font-size: 0.85em;
-  }
-  #hud-to-rule-them-all .hudtra-reset:hover { border-color: var(--hudtra-gold-bright); }
-
-  #hud-to-rule-them-all .hudtra-config-btn {
+  #hud-to-rule-them-all .hudtra-tools button {
     position: relative;
-    width: 2em;
-    height: 2em;
-    border: 1px solid var(--hudtra-gold-dark);
-    border-radius: 50%;
-    background: rgb(0 0 0 / 0.35);
-    font-size: 0.85em;
+    display: grid;
+    place-items: center;
+    width: 1.75em;
+    height: 1.68em;
+    border: 1px solid var(--hudtra-line-2);
+    border-radius: 0.5em;
+    background: var(--hudtra-bg-2);
+    color: var(--hudtra-text-2);
+    transition: color var(--hudtra-anim), background-color var(--hudtra-anim), border-color var(--hudtra-anim);
   }
-  #hud-to-rule-them-all .hudtra-config-btn:hover { border-color: var(--hudtra-gold-bright); }
+  #hud-to-rule-them-all .hudtra-tools button > i:first-child { font-size: 0.8em; }
+  #hud-to-rule-them-all .hudtra-tools button:hover:not(:disabled) {
+    color: var(--hudtra-text);
+    border-color: var(--hudtra-line-3);
+    background: var(--hudtra-bg-3);
+  }
+  #hud-to-rule-them-all .hudtra-tools button:disabled { opacity: 0.35; cursor: default; }
 
   /* New-suggestion mark: detection proposes a different attack count than the one
      configured (see config.mjs attackNotice). A badge rather than a plain dot, so it
      reads as "there is something to decide" - it is cleared from inside the dialog,
      per suggested value, never by the module itself. */
+  #hud-to-rule-them-all .hudtra-config-btn.has-notice {
+    border-color: var(--hudtra-pool-bonus);
+    color: var(--hudtra-pool-bonus);
+  }
   #hud-to-rule-them-all .hudtra-config-mark {
     position: absolute;
-    top: -0.35em;
-    right: -0.35em;
+    top: -0.45em;
+    right: -0.45em;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 1.15em;
-    height: 1.15em;
+    width: 1.2em;
+    height: 1.2em;
     border-radius: 50%;
     background: var(--hudtra-pool-bonus);
     color: #1a1206;
-    font-size: 0.8em;
+    font-size: 0.7em;
     font-weight: bold;
-    box-shadow: 0 0 0.4em rgb(224 134 43 / 0.8);
-  }
-  #hud-to-rule-them-all .hudtra-config-btn.has-notice {
-    border-color: var(--hudtra-pool-bonus);
+    box-shadow: 0 0 0.4em color-mix(in srgb, var(--hudtra-pool-bonus) 80%, transparent);
   }
   /* The pulse is the only thing asking for attention here, so it goes away entirely
      for anyone who asked for less motion - the badge itself still shows. */
@@ -1132,60 +1196,326 @@
     80%           { transform: scale(1.18); }
   }
 
+  /* ================================================================
+     WHOSE TURN - the turn dial, at the bar's right end
+     ================================================================ */
+  #hud-to-rule-them-all .hudtra-side {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+  }
+
+  /* ---- the turn dial ----
+     A round button with the turn around it: the round on top, End Turn (or whoever
+     is acting) in the middle, and the timer as a ring that drains clockwise, its time
+     on a pill at the bottom. The track is the dial's own background; the ring is
+     drawn over it only while a timer runs. */
+  #hud-to-rule-them-all .hudtra-dial {
+    --hudtra-ring-w: 0.32em;
+    position: relative;
+    flex: none;
+    width: 5em;
+    height: 5em;
+    padding: var(--hudtra-ring-w);
+    border-radius: 50%;
+    background: var(--hudtra-bg-3);
+    box-shadow: 0 0.5em 1.3em rgb(0 0 0 / 0.4);
+  }
+  #hud-to-rule-them-all .hudtra-round {
+    position: absolute;
+    z-index: 3;
+    top: -0.55em;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0.32em 0.65em;
+    border-radius: 999px;
+    background: var(--hudtra-bg);
+    box-shadow: inset 0 0 0 1px var(--hudtra-line-2);
+    font: 600 0.62em/1 var(--hudtra-font-num);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--hudtra-text-dim);
+  }
+
+  /* The middle of the dial: End Turn, or whose turn it is. */
+  #hud-to-rule-them-all :is(.hudtra-end-turn, .hudtra-turn-of) {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3em;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--hudtra-bg-2);
+    box-shadow: inset 0 0 0 1px var(--hudtra-line-2);
+  }
+  #hud-to-rule-them-all .hudtra-end-turn {
+    color: var(--hudtra-accent);
+    transition: background-color var(--hudtra-anim), box-shadow var(--hudtra-anim), color var(--hudtra-anim);
+  }
+  #hud-to-rule-them-all .hudtra-end-turn i { font-size: 1.15em; }
+  #hud-to-rule-them-all .hudtra-end-turn span {
+    max-width: 4.2em;
+    font-size: 0.68em;
+    font-weight: 600;
+    line-height: 1.1;
+    text-align: center;
+  }
+  #hud-to-rule-them-all .hudtra-end-turn:hover {
+    color: #fff;
+    background: var(--hudtra-bg-3);
+    box-shadow:
+      inset 0 0 0 1px var(--hudtra-line-3),
+      0 0 0 0.14em rgb(226 232 240 / 0.14);
+  }
+  #hud-to-rule-them-all .hudtra-turn-of img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border: none;
+    opacity: 0.85;
+  }
+  #hud-to-rule-them-all .hudtra-turn-of i {
+    font-size: 1.2em;
+    color: var(--hudtra-text-faint);
+  }
+
+  /* ---- the turn timer, the ring around the dial (turn-timer.mjs) ----
+     Drains clockwise as the turn runs out (--hudtra-timer-pct, set every tick); the
+     last ten seconds it turns red and blinks, at 0:00 it stays red. The ring lets
+     clicks through to End Turn under it - only its time and the GM's buttons take
+     the pointer. */
+  #hud-to-rule-them-all .hudtra-turn-timer {
+    --hudtra-ring-c: var(--hudtra-accent);
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    transition: --hudtra-timer-pct 0.25s linear;
+  }
+  #hud-to-rule-them-all .hudtra-turn-timer[hidden] { display: none; }
+  #hud-to-rule-them-all .hudtra-turn-timer-fill {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(var(--hudtra-ring-c) calc(var(--hudtra-timer-pct, 100) * 1%), transparent 0);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--hudtra-ring-w) - 0.5px), #000 calc(100% - var(--hudtra-ring-w)));
+    mask: radial-gradient(farthest-side, transparent calc(100% - var(--hudtra-ring-w) - 0.5px), #000 calc(100% - var(--hudtra-ring-w)));
+  }
+  #hud-to-rule-them-all .hudtra-turn-timer-label {
+    position: absolute;
+    z-index: 3;
+    bottom: -0.55em;
+    left: 50%;
+    transform: translateX(-50%);
+    pointer-events: auto;
+    padding: 0.24em 0.55em;
+    border-radius: 999px;
+    background: var(--hudtra-sunk);
+    box-shadow: inset 0 0 0 1px var(--hudtra-line-2);
+    font: 700 0.78em/1 var(--hudtra-font-num);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--hudtra-text);
+  }
+  /* The GM's hold and reset, in the dial's two lower corners beside the time. */
+  #hud-to-rule-them-all .hudtra-turn-timer-controls {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+  }
+  #hud-to-rule-them-all .hudtra-turn-timer-controls button {
+    position: absolute;
+    bottom: -0.3em;
+    display: grid;
+    place-items: center;
+    width: 1.45em;
+    height: 1.45em;
+    pointer-events: auto;
+    border-radius: 50%;
+    background: var(--hudtra-bg-2);
+    box-shadow: inset 0 0 0 1px var(--hudtra-line-2);
+    color: var(--hudtra-text-2);
+  }
+  #hud-to-rule-them-all .hudtra-turn-timer-controls button:first-child { left: -0.3em; }
+  #hud-to-rule-them-all .hudtra-turn-timer-controls button:last-child { right: -0.3em; }
+  #hud-to-rule-them-all .hudtra-turn-timer-controls button i { font-size: 0.6em; }
+  #hud-to-rule-them-all .hudtra-turn-timer-controls button:hover {
+    color: var(--hudtra-text);
+    background: var(--hudtra-bg-3);
+  }
+  /* Held (by the GM or the game's pause): the ring dims and the time is outlined. */
+  #hud-to-rule-them-all .hudtra-turn-timer.paused .hudtra-turn-timer-fill { opacity: 0.4; }
+  #hud-to-rule-them-all .hudtra-turn-timer.paused .hudtra-turn-timer-label {
+    color: var(--hudtra-text-dim);
+    outline: 1px dashed var(--hudtra-text-faint);
+    outline-offset: 1px;
+  }
+  #hud-to-rule-them-all .hudtra-turn-timer:is(.warning, .expired) { --hudtra-ring-c: var(--hudtra-danger); }
+  #hud-to-rule-them-all .hudtra-turn-timer:is(.warning, .expired) .hudtra-turn-timer-label {
+    color: #fecdd3;
+    background: #3a1620;
+    box-shadow: inset 0 0 0 1px var(--hudtra-danger);
+  }
+  /* Run out: the whole ring stays red, dimmed - the time is not coming back. */
+  #hud-to-rule-them-all .hudtra-turn-timer.expired .hudtra-turn-timer-fill {
+    background: var(--hudtra-danger);
+    opacity: 0.55;
+  }
+  /* The blink is on the ring and its time, never on the container: animating the
+     container's opacity would make it a stacking context of its own, and End Turn
+     would be painted over the time while it blinks. */
+  #hud-to-rule-them-all .hudtra-turn-timer.warning :is(.hudtra-turn-timer-fill, .hudtra-turn-timer-label) {
+    animation: hudtra-timer-blink 1s steps(1, end) infinite;
+  }
+  @keyframes hudtra-timer-blink {
+    0%   { opacity: 1; }
+    50%  { opacity: 0.35; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #hud-to-rule-them-all .hudtra-turn-timer.warning :is(.hudtra-turn-timer-fill, .hudtra-turn-timer-label) { animation: none; }
+  }
+  /* Time's up (turn-timer.turnLocked): the bar is locked for the player until the
+     next turn or a reset. Greyed, not hidden - it is still their creature - and
+     End Turn stays live, because that is the one thing left to do. */
+  #hud-to-rule-them-all .hudtra-frame.timed-out :is(.hudtra-groups, .hudtra-economy, .hudtra-reset) {
+    filter: grayscale(1) brightness(0.6);
+    cursor: not-allowed;
+  }
+  #hud-to-rule-them-all .hudtra-frame.timed-out .hudtra-slot { pointer-events: none; }
+  #hud-to-rule-them-all .hudtra-frame.timed-out .hudtra-groups { position: relative; }
+  #hud-to-rule-them-all .hudtra-frame.timed-out .hudtra-end-turn {
+    box-shadow:
+      inset 0 0 0 1px var(--hudtra-danger),
+      0 0 0.9em color-mix(in srgb, var(--hudtra-danger) 60%, transparent);
+  }
+
+  /* ---- a one-row bar ----
+     Whoever picks one row wants the bar small and as many slots side by side as will
+     fit - in one row, slots per row IS the capacity. So the tiles are what the old
+     pool column was, shape and pips, one under the other; name and words are in
+     their tooltip. */
+  #hud-to-rule-them-all .hudtra-frame[data-rows="1"] .hudtra-pool {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.45em;
+    min-width: 0;
+    padding: 0.3em 0.5em;
+  }
+  #hud-to-rule-them-all .hudtra-frame[data-rows="1"] :is(.hudtra-pool-name, .hudtra-pool-state) { display: none; }
+
+  /* ---- a narrow bar ----
+     THE GRID IS WHAT MUST NOT SHRINK. On a wide screen the tiles' words, the big turn
+     button and the hairlines cost nothing; on a laptop at the default scale they would
+     cost a third of the slots that fit without panning. So below this width the
+     chrome gives the room back instead: the tiles keep their name and pips and lose
+     the words (which their tooltip still says), End Turn keeps its icon, the
+     columns move closer. Measured in em, so it is the same decision at every scale. */
+  @container hudtra-frame (max-width: 80em) {
+    #hud-to-rule-them-all .hudtra-main { gap: 0.45em; }
+    #hud-to-rule-them-all .hudtra-main > :is(.hudtra-economy, .hudtra-board, .hudtra-side) { padding-left: 0.45em; }
+    #hud-to-rule-them-all .hudtra-char {
+      flex-basis: 7.9em;
+      grid-template-columns: 3.1em minmax(0, 1fr);
+      column-gap: 0.5em;
+    }
+    #hud-to-rule-them-all .hudtra-portrait-ring { width: 3.1em; height: 3.1em; }
+    #hud-to-rule-them-all .hudtra-name { font-size: 0.9em; }
+    #hud-to-rule-them-all .hudtra-hp-value { font-size: 1.5em; }
+    #hud-to-rule-them-all .hudtra-pool {
+      min-width: 0;
+      gap: 0.3em;
+      padding: 0.34em 0.5em 0.38em;
+    }
+    #hud-to-rule-them-all .hudtra-pool-name { font-size: 0.76em; }
+    #hud-to-rule-them-all .hudtra-pool-state { display: none; }
+    #hud-to-rule-them-all .hudtra-dial { width: 4.4em; height: 4.4em; }
+    /* The smaller dial leaves less room beside the time: the GM's two buttons step out. */
+    #hud-to-rule-them-all .hudtra-turn-timer-controls button:first-child { left: -0.42em; }
+    #hud-to-rule-them-all .hudtra-turn-timer-controls button:last-child { right: -0.42em; }
+    #hud-to-rule-them-all .hudtra-end-turn span { display: none; }
+    #hud-to-rule-them-all .hudtra-end-turn i { font-size: 1.35em; }
+  }
+  /* Narrower still - a laptop at the default scale: the tiles are their shape and
+     their pips, which is all the old pool row ever showed. Name and state are in the
+     tooltip. */
+  @container hudtra-frame (max-width: 68em) {
+    #hud-to-rule-them-all .hudtra-pool {
+      flex-direction: row;
+      align-items: center;
+      gap: 0.45em;
+    }
+    #hud-to-rule-them-all .hudtra-pool-name { display: none; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     #hud-to-rule-them-all { --hudtra-anim: 0ms; }
   }
 
-  /* ---- BG3-style hover card (see hud.mjs tooltipFor) ---- */
+  /* ---- the hover card (see hud.mjs tooltipFor) ---- */
   :is(#tooltip, .locked-tooltip).hudtra-tooltip {
+    font-family: var(--hudtra-font);
     font-size: var(--font-size-13, 13px);
+    line-height: 1.3;
     max-width: 24em;
-    padding: 0.6em 0.75em;
-    border: 1px solid var(--hudtra-gold-dark);
-    border-radius: 0.5em;
-    background:
-      radial-gradient(ellipse at 50% -30%, rgb(255 255 255 / 0.05), transparent 60%),
-      linear-gradient(180deg, var(--hudtra-leather-hi), var(--hudtra-leather-lo));
+    padding: 0.85em 0.95em;
+    border: 1px solid var(--hudtra-line-2);
+    border-radius: 0.9em;
+    background: var(--hudtra-bg-2);
     color: var(--hudtra-text);
     text-align: left;
-    box-shadow:
-      inset 0 1px 0 rgb(236 209 147 / 0.2),
-      0 0.3em 1em rgb(0 0 0 / 0.6);
+    box-shadow: 0 1.2em 2.6em rgb(0 0 0 / 0.55);
   }
   :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt header {
     display: flex;
     align-items: center;
-    gap: 0.6em;
+    gap: 0.7em;
   }
   :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt header img {
-    width: 3.4em;
-    height: 3.4em;
+    width: 3em;
+    height: 3em;
     flex: 0 0 auto;
     object-fit: cover;
-    border: 1px solid var(--hudtra-gold-dark);
-    border-radius: 0.35em;
-    box-shadow: 0 0 0.4em rgb(0 0 0 / 0.6);
+    border: 1px solid var(--hudtra-line-2);
+    border-radius: 0.6em;
   }
   :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-name {
     display: block;
-    font-size: 1.1em;
-    font-weight: 600;
-    font-variant: small-caps;
-    letter-spacing: 0.03em;
-    color: var(--hudtra-gold-bright);
+    font: 600 1.12em/1.15 var(--hudtra-font-num);
+    color: var(--hudtra-text);
   }
+  /* The pool this costs, as a dot in its colour before the words. */
   :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-meta {
-    display: block;
-    font-size: 0.8em;
+    display: flex;
+    align-items: center;
+    gap: 0.45em;
+    margin-top: 0.3em;
+    font-size: 0.82em;
     color: var(--hudtra-text-dim);
+  }
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-meta::before {
+    content: "";
+    flex: none;
+    width: 0.6em;
+    height: 0.6em;
+    border-radius: 50%;
+    background: var(--hudtra-pool-c, var(--hudtra-text-faint));
   }
   :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-rows {
     display: flex;
     flex-direction: column;
-    gap: 0.25em;
-    margin: 0.55em 0 0;
-    padding-top: 0.5em;
-    border-top: 1px solid rgb(200 163 82 / 0.25);
+    gap: 0.3em;
+    margin: 0.7em 0 0;
+    padding: 0.55em 0.7em;
+    border-radius: 0.6em;
+    background: var(--hudtra-bg);
   }
   :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-row {
     display: flex;
@@ -1197,28 +1527,28 @@
     color: var(--hudtra-text-dim);
     font-weight: 400;
   }
-  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-row dd { margin: 0; }
-  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-attacks {
-    width: 100%;
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-row dd {
+    margin: 0;
+    font-family: var(--hudtra-font-num);
+    font-weight: 600;
     text-align: right;
-    color: var(--hudtra-gold);
-    font-style: italic;
+  }
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-row dd.hudtra-tt-attacks {
+    width: 100%;
+    text-align: left;
+    font-family: var(--hudtra-font);
+    font-weight: 500;
+    color: var(--hudtra-pool-action);
   }
   /* The attack-mode legend: badge text, dnd5e's name, the mode in use lit. */
   :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-modes {
-    margin: 0.55em 0 0;
-    padding-top: 0.5em;
-    border-top: 1px solid rgb(200 163 82 / 0.25);
-    font-size: 0.88em;
+    margin: 0.7em 0 0;
+    font-size: 0.86em;
   }
-  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-modes:first-child {
-    margin: 0;
-    padding: 0;
-    border: none;
-  }
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-modes:first-child { margin: 0; }
   :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-modes-title { color: var(--hudtra-text-dim); }
   :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-modes ul {
-    margin: 0.3em 0;
+    margin: 0.35em 0;
     padding: 0;
     list-style: none;
   }
@@ -1226,34 +1556,33 @@
     display: flex;
     gap: 0.6em;
     align-items: baseline;
+    padding: 0.1em 0;
     color: var(--hudtra-text-dim);
   }
   :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-modes li b {
-    min-width: 1.8em;
-    padding: 0 0.2em;
-    border: 1px solid var(--hudtra-gold-dark);
-    border-radius: 0.25em;
+    min-width: 2.1em;
+    padding: 0.12em 0.3em;
+    border-radius: 0.35em;
+    background: var(--hudtra-bg);
+    box-shadow: inset 0 0 0 1px var(--hudtra-line-2);
+    font: 700 0.85em/1 var(--hudtra-font-num);
     text-align: center;
-    font-size: 0.85em;
   }
-  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-modes li.current { color: var(--hudtra-gold-bright); }
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-modes li.current { color: var(--hudtra-text); }
   :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-modes li.current b {
-    border-color: var(--hudtra-gold-bright);
-    background: rgb(200 163 82 / 0.2);
+    background: var(--hudtra-bg-3);
+    box-shadow: inset 0 0 0 1px var(--hudtra-accent);
+    color: #fff;
   }
   :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-modes p {
     margin: 0;
-    color: var(--hudtra-text-dim);
-    font-style: italic;
+    color: var(--hudtra-text-faint);
     font-size: 0.9em;
   }
   :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-hint {
-    margin: 0.55em 0 0;
-    padding-top: 0.5em;
-    border-top: 1px solid rgb(200 163 82 / 0.25);
-    font-size: 0.75em;
-    font-style: italic;
-    color: var(--hudtra-text-dim);
+    margin: 0.7em 0 0;
+    font-size: 0.76em;
+    color: var(--hudtra-text-faint);
   }
 
   /* Fallback card, for anything whose data model has no richTooltip() (see hud.mjs).
@@ -1261,8 +1590,14 @@
      width rather than inheriting a bare core tooltip. */
   :is(#tooltip, .locked-tooltip).hudtra-desc-plain {
     max-width: 30em;
+    padding: 0.85em 0.95em;
+    border: 1px solid var(--hudtra-line-2);
+    border-radius: 0.9em;
+    background: var(--hudtra-bg-2);
+    font-family: var(--hudtra-font);
     text-align: left;
     color: var(--hudtra-text);
+    box-shadow: 0 1.2em 2.6em rgb(0 0 0 / 0.55);
   }
   .hudtra-desc-body {
     display: flex;
@@ -1274,7 +1609,7 @@
     width: 4em;
     height: 4em;
     object-fit: cover;
-    border-radius: 0.35em;
+    border-radius: 0.6em;
     border: none;
   }
   .hudtra-desc-text { min-width: 0; }
@@ -1284,9 +1619,9 @@
   .hudtra-desc-plain :is(a, a.content-link, .content-link) {
     color: var(--hudtra-text);
     background: rgb(255 255 255 / 0.07);
-    border-color: rgb(200 163 82 / 0.35);
+    border-color: var(--hudtra-line-2);
   }
-  .hudtra-desc-plain :is(a, .content-link) i { color: var(--hudtra-gold); }
+  .hudtra-desc-plain :is(a, .content-link) i { color: var(--hudtra-text-dim); }
 
   /* Foundry's own macro hotbar (#hotbar in v13) is redundant while the combat bar
      is up and would sit right on top of it. The bar no longer closes when combat

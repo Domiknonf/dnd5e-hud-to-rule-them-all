@@ -7,9 +7,9 @@
 <div class="hudtra-root">
 {{#if hasSubject}}
 {{!-- --hudtra-scale drives the whole bar's em-based sizing (per-user "HUD scale"
-     setting); --hudtra-hp-pct feeds the portrait's conic-gradient HP ring. Both are
-     presentation-only context fields. --}}
-<div class="hudtra-frame" style="--hudtra-scale: {{scale}}"{{#if combatant}} data-combatant-id="{{combatant.id}}"{{/if}}>
+     setting). data-rows is the grid's height in rows, read by the CSS to shrink the
+     resource tiles on a one-row bar, which would otherwise be taller than its grid. --}}
+<div class="hudtra-frame" style="--hudtra-scale: {{scale}}" data-rows="{{gridRows}}"{{#if combatant}} data-combatant-id="{{combatant.id}}"{{/if}}>
 
   {{!-- The collapse handle, at the bar's top edge. Descriptions are no longer a panel
        up here: they are pinned as core tooltips beside the slot they came from (see
@@ -20,117 +20,92 @@
     <i class="fa-solid fa-chevron-down"></i>
   </button>
 
-  {{!-- The turn timer: a bar along the frame's top edge, from the left corner up to
-       the collapse tab, that drains as the turn runs out. Filled and shown by
-       turn-timer.mjs on its own tick, never by a re-render - hidden here, so a turn
-       without a timer leaves the edge clear. --}}
-  {{#if inCombat}}
-  <div class="hudtra-turn-timer" hidden data-tooltip="dnd5e-hud-to-rule-them-all.turnTimer.tooltip">
-    <div class="hudtra-turn-timer-fill"></div>
-    {{!-- The GM's quick controls: hold / run on, and the full time again. The icon of
-         the first is set by turn-timer.mjs, it says what a press does. --}}
-    {{#if isGM}}
-    <span class="hudtra-turn-timer-controls">
-      <button type="button" data-action="timerHold" data-tooltip="dnd5e-hud-to-rule-them-all.turnTimer.hold">
-        <i class="fa-solid fa-pause"></i>
-      </button>
-      <button type="button" data-action="timerReset" data-tooltip="dnd5e-hud-to-rule-them-all.turnTimer.reset">
-        <i class="fa-solid fa-rotate-left"></i>
-      </button>
-    </span>
-    {{/if}}
-    <span class="hudtra-turn-timer-label">
-      <i class="fa-solid fa-hourglass-half"></i><span class="hudtra-turn-timer-value"></span>
-    </span>
-  </div>
-  {{/if}}
-
-  {{!-- Category tabs, BG3's row above the hotbar. Each tab narrows the grid; the lit
-       one clears it again. Rendered for every creature - a statblock you have never
-       used needs them more than a character you know by heart. --}}
-  {{#if tabs.length}}
-  <div class="hudtra-tabs">
-    {{#each tabs}}
-    <button type="button" class="hudtra-tab {{#if active}}on{{/if}}"
-            data-action="toggleCategory" data-category="{{key}}" data-tooltip-text="{{tooltip}}">
-      <i class="{{icon}}"></i>
-      <span>{{label}}</span>
-      <span class="hudtra-tab-n">{{count}}</span>
-    </button>
-    {{/each}}
-  </div>
-  {{/if}}
-
   <div class="hudtra-main">
 
+  {{!-- WHO: portrait, name, armour class, hit points. The hit points are a
+       number you read and a bar you glance at; the portrait stays the button it always
+       was (the sheet, or a death save at 0 HP). --}}
   <div class="hudtra-char">
-    <div class="hudtra-portrait-ring {{#if isDying}}dying{{/if}} {{#if tempHp}}has-temp{{/if}}"
-         style="--hudtra-hp-pct: {{hpPct}}">
+    <div class="hudtra-portrait-ring {{#if isDying}}dying{{/if}} {{#if tempHp}}has-temp{{/if}}">
       <button type="button" class="hudtra-portrait-btn" data-action="portrait"
               data-tooltip-text="{{portraitTooltip}}">
         <img class="hudtra-portrait" src="{{img}}" alt="{{name}}">
         {{#if isDying}}<i class="hudtra-skull fa-solid fa-skull"></i>{{/if}}
       </button>
-      {{!-- Temp HP rides on the label rather than getting a badge of its own: it is
-           a number you read, the corners around the portrait are taken, and one more
-           floating chip beside the skull would be clutter at every scale. --}}
-      {{!-- While a creature is dying the number here is "0/something" and says nothing
-           anybody needs; the death saves are the only live information left, so they
-           take the slot. A dying NPC rolls none and keeps its numbers. --}}
-      {{#if hp}}
-      <span class="hudtra-hp-label {{#if deathSaves}}saves{{/if}}">
-        {{#if deathSaves}}
-        <span class="hudtra-death" data-tooltip-text="{{deathTooltip}}">
-          <span class="hudtra-death-group success">
-            {{#each deathSaves.success}}<span class="hudtra-death-pip {{#if on}}on{{/if}}"></span>{{/each}}
-          </span>
-          <span class="hudtra-death-group failure">
-            {{#each deathSaves.failure}}<span class="hudtra-death-pip {{#if on}}on{{/if}}"></span>{{/each}}
-          </span>
-        </span>
-        {{else}}{{hp.value}}/{{hp.max}}{{#if tempHp}}<span
-          class="hudtra-temp" data-tooltip-text="{{tempTooltip}}">+{{tempHp}}</span>{{/if}}{{/if}}
-      </span>
-      {{/if}}
     </div>
-    <span class="hudtra-name">{{name}}</span>
-    <span class="hudtra-vitals">
-      {{#if ac}}<span class="hudtra-ac"><i class="fa-solid fa-shield"></i> {{ac}}</span>{{/if}}
-      {{#if inCombat}}
-      <span class="hudtra-round">{{localize "dnd5e-hud-to-rule-them-all.round"}} {{round}}</span>
-      {{/if}}
+    <div class="hudtra-ident">
+      <span class="hudtra-name">{{name}}</span>
+      {{#if ac}}<span class="hudtra-ac"><i class="fa-solid fa-shield-halved"></i> {{ac}}</span>{{/if}}
+    </div>
+    {{!-- While a creature is dying the number here is "0/something" and says nothing
+         anybody needs; the death saves are the only live information left, so they
+         take its place. A dying NPC rolls none and keeps its numbers. --}}
+    {{#if hp}}
+    <span class="hudtra-hp-label {{#if deathSaves}}saves{{/if}}">
+      {{#if deathSaves}}
+      <span class="hudtra-death" data-tooltip-text="{{deathTooltip}}">
+        <span class="hudtra-death-group success">
+          {{#each deathSaves.success}}<span class="hudtra-death-pip {{#if on}}on{{/if}}"></span>{{/each}}
+        </span>
+        <span class="hudtra-death-group failure">
+          {{#each deathSaves.failure}}<span class="hudtra-death-pip {{#if on}}on{{/if}}"></span>{{/each}}
+        </span>
+      </span>
+      {{else}}<span class="hudtra-hp-value">{{hp.value}}</span><span class="hudtra-hp-max">/{{hp.max}}</span>{{#if tempHp}}<span
+        class="hudtra-temp" data-tooltip-text="{{tempTooltip}}">+{{tempHp}}</span>{{/if}}{{/if}}
     </span>
+    {{/if}}
+    {{!-- The bar under the numbers. Temp HP is a second, thinner bar laid over the top
+         edge rather than a segment after the fill: at full health there is no room
+         left after the fill, and that is exactly when a party picks temp HP up. --}}
+    {{#if hp}}
+    <span class="hudtra-hp-bar" style="--hudtra-hp-pct: {{hpPct}}; --hudtra-temp-pct: {{tempPct}}">
+      <span class="hudtra-hp-fill"></span>
+      {{#if tempHp}}<span class="hudtra-temp-fill"></span>{{/if}}
+    </span>
+    {{/if}}
   </div>
 
   {{!-- Economy only exists inside an encounter AND only for a creature somebody
        plays: outside one there is no combatant to book against, and on a GM-run
-       monster nothing is counted at all (see economy.isTracked). Either way, pips
-       here would promise tracking that isn't happening. The groups below stay - the
-       bar is still that creature's ability launcher. --}}
+       monster nothing is counted at all (see economy.isTracked). Either way, tiles
+       here would promise tracking that isn't happening. The grid stays - the bar is
+       still that creature's ability launcher. --}}
   {{#if resources}}
   <div class="hudtra-economy">
+    {{#if pools.length}}
     <div class="hudtra-pools">
     {{#each pools}}
-    {{!-- data-action only for the GM: the handler checks again, but a control nobody
+    {{!-- One tile per pool: its shape and colour (the same ones the cost marker on
+         every slot wears), its name, what is left of it in words, and one pip per use.
+         Hovering a tile lights up every slot that costs it (CSS only, see the
+         spotlight rules) - "what can I still do with my bonus action" in one glance.
+         data-action only for the GM: the handler checks again, but a control nobody
          else has must not advertise itself in everyone's tooltip either. --}}
-    <div class="hudtra-pool {{#if blocked}}blocked{{/if}} {{#if coupled}}coupled{{/if}} {{#if adjustable}}adjustable{{/if}}"
+    <div class="hudtra-pool {{#if blocked}}blocked{{/if}} {{#if coupled}}coupled{{/if}} {{#if adjustable}}adjustable{{/if}} {{#if spent}}spent{{/if}} {{#if attacking}}attacking{{/if}}"
          data-pool="{{key}}" {{#if adjustable}}data-action="adjustPool"{{/if}}
-         data-tooltip-text="{{label}}: {{left}}/{{max}}{{#if hint}} — {{hint}}{{/if}}{{#if adjustable}}
+         data-tooltip-text="{{label}}: {{left}}/{{max}}{{#if attacking}} — {{state}}{{/if}}{{#if hint}} — {{hint}}{{/if}}{{#if adjustable}}
 {{localize "dnd5e-hud-to-rule-them-all.pool.adjustHint"}}{{/if}}">
-      <i class="{{icon}}"></i>
-      <div class="hudtra-pips">
-        {{#each pips}}<span class="hudtra-pip {{#if spent}}spent{{/if}}"></span>{{/each}}
-      </div>
-      {{!-- Slow: these two share one budget. Said BEFORE it bites, or the Bonus
-           Action just stops working with nothing to explain it. --}}
-      {{#if coupled}}<i class="hudtra-coupled fa-solid fa-link"></i>{{/if}}
+      <span class="hudtra-pool-head">
+        <span class="hudtra-pool-shape"></span>
+        <span class="hudtra-pool-name">{{short}}</span>
+        {{!-- Slow: these two share one budget. Said BEFORE it bites, or the Bonus
+             Action just stops working with nothing to explain it. --}}
+        {{#if coupled}}<i class="hudtra-coupled fa-solid fa-link"></i>{{/if}}
+      </span>
+      <span class="hudtra-pool-body">
+        <span class="hudtra-pips">
+          {{#each pips}}<span class="hudtra-pip {{#if spent}}spent{{/if}}"></span>{{/each}}
+        </span>
+        <span class="hudtra-pool-state">{{state}}</span>
+      </span>
     </div>
     {{/each}}
     </div>
+    {{/if}}
 
     {{!-- Spell slots live in this column, with the other resources, rather than in a
-         row of their own above the bar: they answer the same question the pips do.
-         Each level also filters the bar; the lit one clears the filter again. --}}
+         row of their own above the bar: they answer the same question the tiles do. --}}
     {{#if spellBar}}
     <div class="hudtra-spellslots">
       {{#each spellBar.levels}}
@@ -175,12 +150,62 @@
   </div>
   {{/if}}
 
+  {{!-- WHAT: the category tabs and the slot grid, one column. The tabs sit right on
+       top of the grid they narrow, so they read as part of it rather than as a second
+       toolbar spanning the whole bar. Rendered for every creature - a statblock you
+       have never used needs them more than a character you know by heart. --}}
+  <div class="hudtra-board">
+  <div class="hudtra-board-head">
+  {{#if tabs.length}}
+  <div class="hudtra-tabs">
+    {{#each tabs}}
+    <button type="button" class="hudtra-tab {{#if active}}on{{/if}}"
+            data-action="toggleCategory" data-category="{{key}}" data-tooltip-text="{{tooltip}}">
+      <i class="{{icon}}"></i>
+      <span class="hudtra-tab-label">{{label}}</span>
+      <span class="hudtra-tab-n">{{count}}</span>
+    </button>
+    {{/each}}
+  </div>
+  {{/if}}
+
+  {{!-- The bar's own controls, at the grid's top-right corner: the row buttons belong
+       to the grid they size, and up here they take no width from it - the line the
+       tabs leave free is room the slots could never use anyway. How tall the hotbar is,
+       is a question about one person's screen, so + and - are there for everyone; the
+       gear and the refill only for whoever may change this creature. --}}
+  <div class="hudtra-tools">
+    <button type="button" data-action="rows" data-delta="1"
+            {{#unless canAddRow}}disabled{{/unless}} data-tooltip-text="{{addRowTooltip}}">
+      <i class="fa-solid fa-plus"></i>
+    </button>
+    <button type="button" data-action="rows" data-delta="-1"
+            {{#unless canRemoveRow}}disabled{{/unless}} data-tooltip-text="{{removeRowTooltip}}">
+      <i class="fa-solid fa-minus"></i>
+    </button>
+    {{#if editable}}
+    {{!-- The mark appears when detection suggests a different attack count than the
+         configured one (typically after a level-up) and is cleared from inside the
+         dialog. Hint only - nothing is rewritten behind the player's back. --}}
+    <button type="button" class="hudtra-config-btn {{#if configNotice}}has-notice{{/if}}"
+            data-action="config" data-tooltip-text="{{configTooltip}}">
+      <i class="fa-solid fa-gear"></i>
+      {{#if configNotice}}<i class="hudtra-config-mark fa-solid fa-exclamation"></i>{{/if}}
+    </button>
+    {{!-- Refilling the pools only means something where there are pools. --}}
+    {{#if showEconomy}}
+    <button type="button" class="hudtra-reset" data-action="reset" data-tooltip="dnd5e-hud-to-rule-them-all.resetTurn">
+      <i class="fa-solid fa-rotate-left"></i>
+    </button>
+    {{/if}}
+    {{/if}}
+  </div>
+  </div>
+
   {{!-- data-tooltip-class/-direction are looked up on ancestors by core's
-       TooltipManager, so they're declared once here for every slot. --}}
-  {{!-- Two layouts, one container. A played creature gets ONE headerless field whose
-       empty slots are painted by CSS (see .hudtra-grid), so the hotbar is always a
-       full rectangle at any width; a GM-run creature keeps its pool columns with their
-       fold controls. --}}
+       TooltipManager, so they're declared once here for every slot. ONE layout for
+       every creature: a headerless field whose empty slots are painted by CSS (see
+       .hudtra-grid), so the hotbar is always a full rectangle at any width. --}}
   <div class="hudtra-groups hudtra-grid" style="--hudtra-rows: {{gridRows}}"
        data-tooltip-class="hudtra-tooltip" data-tooltip-direction="UP">
     {{#each groups}}
@@ -203,18 +228,17 @@
                arrange the bar is one answer for the whole bar (hud.mjs #editable),
                and asking it per slot in here would only put it in the markup 60
                times. Dropped on another slot the two trade places; dropped off the
-               bar it offers to take the button off it. --}}
-          <button type="button" class="hudtra-slot {{#if locked}}locked{{/if}} {{#if exhausted}}spent{{/if}} {{#if unavailable}}unavailable{{/if}}" data-action="{{action}}"
+               bar it offers to take the button off it. `chained`: an attack that can
+               still be made inside the action already committed to attacking. --}}
+          <button type="button" class="hudtra-slot {{#if locked}}locked{{/if}} {{#if chained}}chained{{/if}} {{#if exhausted}}spent{{/if}} {{#if unavailable}}unavailable{{/if}}" data-action="{{action}}"
                   data-kind="{{kind}}" data-uuid="{{uuid}}" data-type="{{pool}}"
                   data-name="{{name}}" data-key="{{key}}" draggable="true"
                   data-tooltip-html="{{tooltipHtml}}">
             {{!-- draggable="false": an <img> is a drag source of its own, and without
                  this the browser drags the bare artwork instead of the slot. --}}
             {{#if img}}<img src="{{img}}" alt="" draggable="false">{{else}}<i class="{{icon}}"></i>{{/if}}
-            {{!-- What this costs, as the shape its pool uses in the resource column.
-                 In the grid it is the only thing left saying so - there is no column
-                 header any more - and CSS hides it again in the grouped layout, where
-                 the header already says it.
+            {{!-- What this costs, as the shape its pool uses on its tile. In the grid it
+                 is the only thing on the slot saying so.
 
                  Two elements, not one: the shape is cut out of the inner <i> with
                  clip-path, and a clip-path would take the backing plate with it. The
@@ -223,16 +247,13 @@
             <span class="hudtra-cost" data-pool="{{pool}}"><i></i></span>
             {{#if locked}}<i class="hudtra-lock fa-solid fa-lock"></i>{{/if}}
             {{#if uses}}<span class="hudtra-uses">{{uses.value}}/{{uses.max}}</span>{{/if}}
-            {{!-- Attacks left inside this action. Bottom-LEFT: top-left is the cost
-                 marker it used to sit under, and bottom-right is the charge counter,
-                 which the same slot really can carry at once (a Breath Weapon has
-                 uses AND stands in for an attack). Just the number - the total is one
-                 hover away, and a square wants one glyph. --}}
             {{!-- How the weapon is used - one hand, two hands, thrown - TOP-RIGHT, the
                  one corner nothing else claims. A right-click on the slot moves to the
                  next mode; the attack then never has to ask. --}}
             {{#if attackMode}}<span class="hudtra-mode" data-mode="{{attackMode.value}}"
                   data-tooltip-html="{{attackMode.tooltipHtml}}">{{attackMode.short}}</span>{{/if}}
+            {{!-- Attacks left inside this action. Just the number - the total is one
+                 hover away, and a square wants one glyph. --}}
             {{#if attacksBadge}}<span class="hudtra-attacks">{{attacksBadge.available}}</span>{{/if}}
             {{!-- A priced material component, top-left: the attacks badge is the only
                  other tenant of that corner and a spell never carries one. Coins when
@@ -248,45 +269,55 @@
     </section>
     {{/each}}
   </div>
-
-  {{!-- BG3 puts these next to End Turn, and so do we: how tall the hotbar is, is a
-       question about one person's screen. Both layouts honour it now - the pool
-       columns are the same two-row flow the grid is - so this is no longer gated on
-       `played`; only the button that has somewhere left to go is rendered. --}}
-  <div class="hudtra-rows">
-    <button type="button" data-action="rows" data-delta="1"
-            {{#unless canAddRow}}disabled{{/unless}} data-tooltip-text="{{addRowTooltip}}">
-      <i class="fa-solid fa-plus"></i>
-    </button>
-    <button type="button" data-action="rows" data-delta="-1"
-            {{#unless canRemoveRow}}disabled{{/unless}} data-tooltip-text="{{removeRowTooltip}}">
-      <i class="fa-solid fa-minus"></i>
-    </button>
   </div>
 
-  {{#if editable}}
-  <div class="hudtra-controls">
-    {{!-- The mark appears when detection suggests a different attack count than the
-         configured one (typically after a level-up) and is cleared from inside the
-         dialog. Hint only - nothing is rewritten behind the player's back. --}}
-    <button type="button" class="hudtra-config-btn {{#if configNotice}}has-notice{{/if}}"
-            data-action="config" data-tooltip-text="{{configTooltip}}">
-      <i class="fa-solid fa-gear"></i>
-      {{#if configNotice}}<i class="hudtra-config-mark fa-solid fa-exclamation"></i>{{/if}}
-    </button>
-    {{!-- Refilling the pools only means something where there are pools. --}}
-    {{#if showEconomy}}
-    <button type="button" class="hudtra-reset" data-action="reset" data-tooltip="dnd5e-hud-to-rule-them-all.resetTurn">
-      <i class="fa-solid fa-rotate-left"></i>
-    </button>
-    {{/if}}
-    {{!-- Turn control, not economy: the GM still ends a monster's turn from here.
-         isMyTurn already implies being in the encounter. --}}
-    {{#if isMyTurn}}
-    <button type="button" class="hudtra-end-turn" data-action="endTurn" data-tooltip="dnd5e-hud-to-rule-them-all.endTurn">
-      <i class="fa-solid fa-forward-step"></i>
-    </button>
-    {{/if}}
+  {{!-- WHEN: the turn, at the bar's right end. Only in an encounter - outside one
+       there is no turn to show, and the grid takes the room. --}}
+  {{#if inCombat}}
+  <div class="hudtra-side">
+    {{!-- The turn dial. The timer is a ring around it that drains as the turn runs out
+         (turn-timer.mjs writes --hudtra-timer-pct, the time and the state classes on
+         its own tick, never by a re-render - hidden here, so a turn without a timer
+         shows no ring). In the middle: End Turn when it is this creature's turn and
+         this user may end it, otherwise whoever is acting right now. --}}
+    <div class="hudtra-dial">
+      <span class="hudtra-round">{{localize "dnd5e-hud-to-rule-them-all.round"}} {{round}}</span>
+      {{!-- The ring itself lets clicks through to the button under it (see the CSS), so
+           the tooltip sits on the time, the part of it that can be pointed at. --}}
+      <div class="hudtra-turn-timer" hidden>
+        <div class="hudtra-turn-timer-fill"></div>
+        {{!-- The GM's quick controls: hold / run on, and the full time again. The icon of
+             the first is set by turn-timer.mjs, it says what a press does. --}}
+        {{#if isGM}}
+        <span class="hudtra-turn-timer-controls">
+          <button type="button" data-action="timerHold" data-tooltip="dnd5e-hud-to-rule-them-all.turnTimer.hold">
+            <i class="fa-solid fa-pause"></i>
+          </button>
+          <button type="button" data-action="timerReset" data-tooltip="dnd5e-hud-to-rule-them-all.turnTimer.reset">
+            <i class="fa-solid fa-rotate-left"></i>
+          </button>
+        </span>
+        {{/if}}
+        <span class="hudtra-turn-timer-label" data-tooltip="dnd5e-hud-to-rule-them-all.turnTimer.tooltip">
+          <span class="hudtra-turn-timer-value"></span>
+        </span>
+      </div>
+      {{!-- Turn control, not economy: the GM still ends a monster's turn from here. No
+           tooltip any more - the button says what it does in words now. --}}
+      {{#if canEndTurn}}
+      <button type="button" class="hudtra-end-turn" data-action="endTurn">
+        <i class="fa-solid fa-forward-step"></i>
+        <span>{{localize "dnd5e-hud-to-rule-them-all.endTurn"}}</span>
+      </button>
+      {{else if turnOf}}
+      <span class="hudtra-turn-of" data-tooltip-text="{{turnOf.tooltip}}">
+        {{#if turnOf.img}}<img src="{{turnOf.img}}" alt="">{{else}}<i class="fa-solid fa-hourglass-half"></i>{{/if}}
+      </span>
+      {{else}}
+      {{!-- In the encounter, before its first turn: nobody to show yet. --}}
+      <span class="hudtra-turn-of"></span>
+      {{/if}}
+    </div>
   </div>
   {{/if}}
 
