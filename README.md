@@ -239,8 +239,8 @@ timer. **The GM holds and resets it** from the buttons either side of the time, 
 ring's foot: hold stops it until pressed again (a game pause and unpause does not release it), reset gives
 the turn its full time back and lifts the lock.
 
-**Table automations** — Fungal Infestation and Dark One's Blessing, each on its own
-switch; see [Table automations](#table-automations).
+**Table automations** — Fungal Infestation, Dark One's Blessing and Symbiotic Entity,
+each on its own switch; see [Table automations](#table-automations).
 
 **Transformations** — the short form list instead of dnd5e's compendium browser (per
 user, on by default), whether the copies a transformation creates are kept in a
@@ -424,8 +424,9 @@ own *Target Confirmation*, so a sheet cast works the way Midi is set up.
 
 ### Table automations
 
-Two class features that fire when a creature drops to 0 HP, each behind its own world
-setting (on by default, switchable without a reload):
+Class features the module plays out by itself, each behind its own world setting (on
+by default, switchable without a reload). The first two fire when a creature drops to
+0 HP:
 
 - **Fungal Infestation** (*Automate Fungal Infestation*) — a Small or Medium beast or
   humanoid dies within 10 ft of a Circle of Spores druid who still has a use left. The
@@ -443,6 +444,25 @@ setting (on by default, switchable without a reload):
   temporary hit points (Charisma modifier + warlock level, at least 1) and the chat says
   so. It costs nothing and asks nobody. "Enemy" means the opposite token disposition:
   friendly against hostile or secret; neutral tokens are nobody's enemy.
+- **Symbiotic Entity** (*Automate Symbiotic Entity*) — the Circle of Spores druid uses
+  the feature (its action, from the bar or the sheet). If the feature's activity does
+  not consume a Wild Shape use itself, the module takes one — and refuses the use with a
+  warning when none is left. The druid gains 4 temporary hit points per druid level
+  (24 at level 6; dnd5e's rule applies, the higher value wins) and a 10-minute effect
+  with the feature's icon. While it is on:
+  - **melee weapon attacks** roll an extra **1d6 necrotic** as a damage roll of its own,
+    not folded into the weapon's slashing, so resistances see necrotic, and a critical
+    hit doubles it like the weapon's dice. Ranged and thrown attacks get nothing. A
+    table whose own effect already adds necrotic damage to melee weapon attacks keeps
+    that and gets no second die;
+  - **Halo of Spores** rolls its damage die a second time (1d4 becomes 1d4 + 1d4, and
+    grows with the druid's level).
+
+  It ends — effect removed, a line in the chat saying why — when those temporary hit
+  points are gone, when the 10 minutes are up on the world clock, or when Wild Shape is
+  used again. Used again while it lasts, it starts a fresh 10 minutes rather than
+  stacking. A Wild Shape form never inherits it. An effect the feature or Midi QoL
+  applies itself counts too and ends with it.
 
 The limits:
 
@@ -452,7 +472,13 @@ The limits:
 - **Who dealt the blow** is known when Midi QoL or dnd5e's chat card applies the damage.
   When HP are changed by hand, the creature whose turn it is counts as the attacker.
 - **Nothing happens without a GM online**: the GM's client notices the death, creates
-  the zombie and grants the temporary hit points.
+  the zombie and grants the temporary hit points. Symbiotic Entity is the exception: the
+  player's own client runs the use, and its end runs on the GM's client, or on the
+  owner's when no GM is online.
+- **Symbiotic Entity is found by name** (an item identified as `symbiotic-entity`,
+  Halo of Spores as `halo-of-spores`, Wild Shape as `wild-shape` or by its transform
+  activity). The 10-minute end only notices world actors, which every player character
+  is.
 
 ### Wild Shape and other transformations
 
