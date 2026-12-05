@@ -1,6 +1,6 @@
 import { MODULE_ID } from "./const.mjs";
 import {
-  BEST_MATCH, pickEditions, booksOf, knownKeys, cleanKnown, toggleKnown, crLabel, formKey
+  BEST_MATCH, pickEditions, booksOf, knownKeys, cleanKnown, toggleKnown, crLabel, formKey, withoutOverlap
 } from "./forms.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -50,10 +50,17 @@ export function profileFilters(activity, profile) {
 /**
  * Index fields the rows are drawn from. system.source carries the book and the rules
  * edition; the rest is what a row says about the creature.
+ *
+ * LEAVES ONLY. The server builds the index from these paths together with the filter
+ * keys dnd5e adds (system.details.type.value, system.attributes.movement.fly, ...), and
+ * a path that is the parent of another one fails the whole pack: asking for
+ * "system.details.type" next to the type filter's "system.details.type.value" ended in
+ * "Cannot use 'in' operator to search for 'value' in 1", once per actor compendium.
+ * withoutOverlap() (forms.mjs) guards against filter keys added in a later dnd5e.
  */
 const INDEX_FIELDS = [
-  "system.source", "system.details.cr", "system.details.type",
-  "system.traits.size", "system.attributes.movement"
+  "system.source", "system.details.cr", "system.details.type.value", "system.traits.size",
+  ...["walk", "burrow", "climb", "fly", "swim", "units"].map(k => `system.attributes.movement.${k}`)
 ];
 
 /**
@@ -97,7 +104,7 @@ async function fetchForms(additional) {
   const found = await Browser.fetch(CONFIG.Actor.documentClass, {
     types: new Set(["npc"]),
     filters,
-    indexFields: new Set(INDEX_FIELDS),
+    indexFields: new Set(withoutOverlap(INDEX_FIELDS, filters)),
     sort: false
   });
   const order = new Map(game.packs.contents.map((pack, i) => [pack.collection, i]));

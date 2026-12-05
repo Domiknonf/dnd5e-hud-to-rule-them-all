@@ -137,6 +137,30 @@ export function toggleKnown(known, entry) {
   return [...list, { uuid: entry.uuid, name: entry.name ?? "" }];
 }
 
+/** Every key path a dnd5e filter description reads, nested NOT/OR/AND included. */
+function filterKeys(filters, keys = new Set()) {
+  for (const filter of Array.isArray(filters) ? filters : [filters]) {
+    if (!filter || typeof filter !== "object") continue;
+    if (typeof filter.k === "string") keys.add(filter.k);
+    if (filter.v && typeof filter.v === "object") filterKeys(filter.v, keys);
+  }
+  return keys;
+}
+
+/**
+ * The index fields minus any that is the parent or the child of a key the filters
+ * already ask for. The server builds a compendium index by setting each path on an
+ * object in turn, so a parent and its child cannot both be asked for: the first
+ * leaves a placeholder where the second needs an object, and the whole pack fails
+ * with "Cannot use 'in' operator to search for 'value' in 1" (form-picker.mjs's
+ * INDEX_FIELDS has the story).
+ */
+export function withoutOverlap(fields, filters) {
+  const keys = [...filterKeys(filters)];
+  const clash = (a, b) => a !== b && (a.startsWith(`${b}.`) || b.startsWith(`${a}.`));
+  return fields.filter(field => !keys.some(key => clash(field, key)));
+}
+
 /**
  * A CR for the list: the fractions the stat blocks print, everything else as a
  * number. dnd5e has formatCR, but this file stays Foundry-free.
