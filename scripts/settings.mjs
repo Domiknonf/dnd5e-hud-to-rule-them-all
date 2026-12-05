@@ -88,6 +88,7 @@ export function registerSettings() {
   reg("automationFungalInfestation", { ...WORLD, type: Boolean, default: true });
   reg("automationDarkOnesBlessing",  { ...WORLD, type: Boolean, default: true });
   reg("automationSymbioticEntity",   { ...WORLD, type: Boolean, default: true });
+  reg("automationWildCompanion",     { ...WORLD, type: Boolean, default: true });
 
   /* --- Transformations ------------------------------------- */
   // Per user: the short form list instead of dnd5e's compendium browser, and the
