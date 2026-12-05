@@ -1,4 +1,4 @@
-import { MODULE_ID } from "./const.mjs";
+import { MODULE_ID, FLAGS, CONFIG_SCHEMA } from "./const.mjs";
 import { chooseForm, clearFormCache } from "./form-picker.mjs";
 import { checkGate, spend, isTracked } from "./economy.mjs";
 
@@ -28,6 +28,17 @@ import { checkGate, spend, isTracked } from "./economy.mjs";
  *    in the sidebar forever. A player's change of shape is carried out by the GM's
  *    client, which is allowed to create (and later delete) actors where a player
  *    usually is not.
+ * 5. THE DRUID'S BAR ON THE WOLF. The copy inherits every flag of the original, this
+ *    module's bar layout included, and Wild Shape keeps the druid's class features and
+ *    feats. So the wolf's bar came up in the druid's arrangement, with Bite somewhere
+ *    and a dozen druid features around it. A copy now starts with a bar of its own:
+ *    the creature's actions, laid out fresh, and what it kept from the druid hidden -
+ *    except Wild Shape itself and the spells dnd5e let it keep (Circle of the Moon).
+ *    Hidden, not removed: the bar's settings dialog shows them again.
+ * 6. IT NEVER ENDED. dnd5e ends a transformation only when somebody clicks. Wild
+ *    Shape now ends by itself when the rules say so: at 0 hit points, Incapacitated
+ *    (unconscious, stunned, paralyzed, petrified, dead), or when its hours are up on
+ *    the world clock. The original - and its own bar - comes back.
  *
  * The HUD half - the bar following the form, the "change back" button on the portrait
  * - lives in hud.mjs and reads currentForm / revertForm below.
@@ -63,12 +74,13 @@ export function registerTransforms() {
   patchTransformActivity();
   patchRevert();
   // Both names: dnd5e 5.x fires the two side by side with the same arguments, and
-  // module.json still admits versions that may only know the first. Setting the
-  // folder twice is harmless.
-  Hooks.on("dnd5e.transformActor", intoFolder);
-  Hooks.on("dnd5e.transformActorV2", intoFolder);
+  // module.json still admits versions that may only know the first. Preparing the
+  // copy twice is harmless: the second pass writes the same thing again.
+  Hooks.on("dnd5e.transformActor", prepareCopy);
+  Hooks.on("dnd5e.transformActorV2", prepareCopy);
   Hooks.on("dnd5e.postUseActivity", takeForm);
   Hooks.once("ready", sweepLeftovers);
+  registerEnds();
   // The form list is cached per session (form-picker.mjs); a compendium creature
   // that changes, or a pack switched on or off in the browser's source settings,
   // has to show the next time the list opens.
@@ -218,6 +230,9 @@ async function transformHere(actor, activity, uuid, options = {}) {
   }
   await ensureFolder();
   await actor.transformInto(source, activity.settings, options);
+  // An unlinked token changes in place, and dnd5e fires no hook for it: its bar is
+  // prepared here instead, once the token's actor holds the form.
+  if (actor.isToken) await prepareToken(actor, source, activity.settings);
   return true;
 }
 
@@ -276,15 +291,85 @@ async function ensureFolder() {
   return creatingFolder;
 }
 
+/* -------------------------------------------- */
+/*  The form's own bar                           */
+/* -------------------------------------------- */
+
 /**
- * dnd5e.transformActor(V2), fired right before transformInto creates the copy: into the
- * folder with it, instead of next to the original. Not fired at all for an unlinked
- * token, which changes in place and creates nothing.
+ * dnd5e.transformActor(V2), fired right before transformInto creates the copy, with
+ * the data it is about to create it from: into the folder with it, instead of next to
+ * the original, and a bar of its own (formFlags). Not fired at all for an unlinked
+ * token, which changes in place and creates nothing - transformHere covers that one.
  */
-function intoFolder(host, source, data) {
-  if (!folderOn() || !data) return;
-  const folder = formFolder();
-  if (folder) data.folder = folder.id;
+function prepareCopy(host, source, data, settings) {
+  if (!data) return;
+  if (folderOn()) {
+    const folder = formFolder();
+    if (folder) data.folder = folder.id;
+  }
+  const flags = formFlags(host, source, data.items, settings);
+  if (!flags) return;
+  data.flags ??= {};
+  data.flags[MODULE_ID] = flags;
+}
+
+/** The same for an unlinked token, after the fact: its actor already wears the form. */
+async function prepareToken(actor, source, settings) {
+  const form = actor.token?.actor ?? actor;
+  const flags = formFlags(actor, source, [...form.items.values()].map(i => i._source), settings);
+  if (!flags || !form.isOwner) return;
+  await form.update({
+    [`flags.${MODULE_ID}.${FLAGS.ACTOR_CONFIG}`]: flags[FLAGS.ACTOR_CONFIG],
+    [`flags.${MODULE_ID}.form`]: flags.form
+  });
+}
+
+/**
+ * Everything this module keeps on a form: a bar config of its own, and what the form
+ * is (for ending it). REPLACES what the copy inherited - the druid's layout, its known
+ * forms (read from the original anyway, see form-picker.mjs homeActor) - rather than
+ * adding to it. Null for "Keep self" (dnd5e's Appearance preset): that is the same
+ * creature with another look, items and all, and its bar stays as it was.
+ *
+ * Hidden on the new bar: every item the creature did not bring along - the druid's
+ * features and feats, and on a second Wild Shape whatever the previous beast left -
+ * except Wild Shape itself (the rules let it be used again to change form) and a
+ * spell, which dnd5e keeps only where the form may still cast it (Circle of the Moon).
+ */
+export function formFlags(host, source, items, settings) {
+  if (settings?.keep?.has?.("self")) return null;
+  const fromForm = new Set([...(source?.items ?? [])].map(i => i.id ?? i._id));
+  const entries = {};
+  for (const item of items ?? []) {
+    if (!item?._id || fromForm.has(item._id)) continue;
+    const activities = Object.values(item.system?.activities ?? {});
+    if (!activities.length || item.type === "spell") continue;
+    if (activities.some(a => a?.type === "transform")) continue;
+    entries[item._id] = { hidden: true };
+  }
+  return {
+    [FLAGS.ACTOR_CONFIG]: { schema: CONFIG_SCHEMA, entries },
+    form: formInfo(host, settings?.preset ?? null)
+  };
+}
+
+/**
+ * What the form is: its preset, and for Wild Shape when its hours are up on the world
+ * clock - half the druid level, rounded down, from now (2014 and 2024 alike; a second
+ * Wild Shape starts the count again). A creature with no druid levels gets no end.
+ */
+function formInfo(host, preset) {
+  if (preset !== "wildshape") return { preset };
+  const original = game.actors?.get(host?.getFlag?.("dnd5e", "originalActor")) ?? host;
+  const levels = Number(original?.classes?.druid?.system?.levels ?? host?.classes?.druid?.system?.levels) || 0;
+  const hours = Math.floor(levels / 2);
+  const now = Number(game.time?.worldTime) || 0;
+  return { preset, hours, until: hours > 0 ? now + hours * secondsPerHour() : null };
+}
+
+function secondsPerHour() {
+  const days = game.time?.calendar?.days;
+  return (Number(days?.secondsPerMinute) || 60) * (Number(days?.minutesPerHour) || 60);
 }
 
 /* -------------------------------------------- */
@@ -418,4 +503,140 @@ export async function revertForm(actor, combatant) {
     await spend(combatant, "bonus", { label: game.i18n.localize(`${MODULE_ID}.forms.leave`) });
   }
   return result;
+}
+
+/* -------------------------------------------- */
+/*  Ending by itself                             */
+/* -------------------------------------------- */
+
+/**
+ * Statuses that end Wild Shape. The 2024 rules: Incapacitated, or dead. dnd5e puts
+ * "incapacitated" on every condition that implies it (a Stunned effect carries both),
+ * the rest are listed for effects a module made by hand. The 2014 rules - unconscious,
+ * 0 hit points, dead - fall inside the same list and the hit point check.
+ */
+const ENDING = new Set(["incapacitated", "paralyzed", "petrified", "stunned", "unconscious", "dead"]);
+
+/** Forms being ended on this client right now: two triggers at once end it once. */
+const ending = new Set();
+
+const endsOn = () => game.settings.get(MODULE_ID, "wildShapeEnds") !== false;
+
+function registerEnds() {
+  Hooks.on("updateActor", (actor, changed) => {
+    if (foundry.utils.hasProperty(changed ?? {}, "system.attributes.hp")) checkForm(actor);
+  });
+  Hooks.on("createActiveEffect", effectChanged);
+  Hooks.on("updateActiveEffect", effectChanged);
+  // The world clock: rests, travel, a calendar module, and every combat round.
+  Hooks.on("updateWorldTime", sweepForms);
+  // Whatever ran out or dropped while nobody was there to end it.
+  Hooks.once("ready", sweepForms);
+}
+
+function isWildShapeForm(actor) {
+  return !!actor?.getFlag?.("dnd5e", "isPolymorphed")
+    && actor.getFlag("dnd5e", "transformOptions")?.preset === "wildshape";
+}
+
+/**
+ * Why a Wild Shape form has to end now: "hp", "incapacitated", "time" - or null while
+ * it lasts. `statuses` lets an effect hook add what the effect itself carries, for the
+ * moment before the actor's own status set has caught up with it.
+ */
+export function endReason(actor, now = game.time?.worldTime, statuses = null) {
+  if (!isWildShapeForm(actor)) return null;
+  const hp = actor.system?.attributes?.hp;
+  if (hp && Number(hp.max) > 0 && Number(hp.value) <= 0) return "hp";
+  const has = (set) => [...(set ?? [])].some(s => ENDING.has(s));
+  if (has(actor.statuses) || has(statuses)) return "incapacitated";
+  const until = actor.getFlag(MODULE_ID, "form")?.until;
+  if (Number.isFinite(until) && Number.isFinite(now) && now >= until) return "time";
+  return null;
+}
+
+function checkForm(actor, statuses = null) {
+  const reason = endReason(actor, game.time?.worldTime, statuses);
+  if (reason) endForm(actor, reason);
+}
+
+function effectChanged(effect) {
+  const actor = effect?.parent;
+  if (!(actor instanceof Actor) || !isWildShapeForm(actor)) return;
+  checkForm(actor, effect.active ? effect.statuses : null);
+}
+
+/**
+ * Every Wild Shape form there is: copies in the sidebar, and unlinked tokens wearing
+ * one. A token's own data is looked at first, so a scene full of goblins costs a
+ * property read each, not a synthetic actor each.
+ */
+function wornForms() {
+  const forms = (game.actors ?? []).filter(isWildShapeForm);
+  for (const scene of game.scenes ?? []) {
+    for (const token of scene.tokens) {
+      if (token.actorLink || !token.delta?._source?.flags?.dnd5e?.isPolymorphed) continue;
+      if (isWildShapeForm(token.actor)) forms.push(token.actor);
+    }
+  }
+  return forms;
+}
+
+function sweepForms() {
+  if (!endsOn()) return;
+  const now = game.time?.worldTime;
+  for (const actor of wornForms()) {
+    const reason = endReason(actor, now);
+    if (reason) endForm(actor, reason);
+  }
+}
+
+/**
+ * Which client ends a form. Exactly one, worked out the same way on all of them:
+ * dnd5e puts a linked copy's tokens back only on the scene the reverting client is
+ * VIEWING (Actor5e#revertOriginalForm goes through the canvas), so the user who ends it
+ * has to be looking at its token. The GM when they are, or when the form has no token
+ * anywhere; otherwise an owner who is; otherwise the GM regardless. An unlinked token is
+ * put back through its scene, not the canvas, and the GM can do that from anywhere.
+ */
+export function whoEnds(actor) {
+  const gm = game.users?.activeGM ?? null;
+  const owners = (game.users ?? [])
+    .filter(u => u.active && !u.isGM && actor.testUserPermission(u, "OWNER"))
+    .sort((a, b) => a.id.localeCompare(b.id));
+  if (actor.isToken) return gm ?? owners[0] ?? null;
+  const scenes = new Set();
+  for (const scene of game.scenes ?? []) {
+    if (scene.tokens.some(t => t.actorLink && t.actorId === actor.id)) scenes.add(scene.id);
+  }
+  if (!scenes.size || (gm && scenes.has(gm.viewedScene))) return gm ?? owners[0] ?? null;
+  return owners.find(u => scenes.has(u.viewedScene)) ?? gm ?? owners[0] ?? null;
+}
+
+/** Still in the world: a hook can arrive for a copy the revert has just deleted. */
+function stillThere(actor) {
+  if (actor.isToken) return !!actor.token?.parent?.tokens.has(actor.token.id);
+  return game.actors?.get(actor.id) === actor;
+}
+
+async function endForm(actor, reason) {
+  if (!endsOn() || !actor || ending.has(actor.uuid) || !stillThere(actor)) return;
+  if (whoEnds(actor)?.id !== game.user.id) return;
+  ending.add(actor.uuid);
+  try {
+    const original = game.actors.get(actor.getFlag("dnd5e", "originalActor"))
+      ?? (actor.isToken ? actor.token?.baseActor : null);
+    const result = await actor.revertOriginalForm({ renderSheet: false });
+    if (!result) return;
+    const esc = foundry.utils.escapeHTML ?? Handlebars.escapeExpression;
+    const text = game.i18n.format(`${MODULE_ID}.forms.ends.${reason}`, { name: original?.name ?? actor.name });
+    await ChatMessage.implementation.create({
+      speaker: ChatMessage.getSpeaker({ actor: original ?? actor }),
+      content: `<p>${esc(text)}</p>`
+    });
+  } catch (err) {
+    console.error(`${MODULE_ID} | ending ${actor.name}'s Wild Shape failed`, err);
+  } finally {
+    ending.delete(actor.uuid);
+  }
 }
