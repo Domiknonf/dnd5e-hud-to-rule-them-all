@@ -39,6 +39,13 @@ import { checkGate, spend, isTracked } from "./economy.mjs";
  *    Shape now ends by itself when the rules say so: at 0 hit points, Incapacitated
  *    (unconscious, stunned, paralyzed, petrified, dead), or when its hours are up on
  *    the world clock. The original - and its own bar - comes back.
+ * 7. TOKENS LEFT AS BEASTS. dnd5e puts a token back only on the scene the reverting
+ *    client has open (it goes through the canvas). A token anywhere else - or on a
+ *    client with the canvas off - kept the wolf's picture and name, and the next Wild
+ *    Shape appended to that name: "Mira (Wolf) (Wolf)". Every way back now ends with a
+ *    sweep of all scenes for linked tokens still dressed as a form nobody wears, and a
+ *    player's way back is carried out by the GM, who may touch every token. Names are
+ *    built from the original's, never from the current form's.
  *
  * The HUD half - the bar following the form, the "change back" button on the portrait
  * - lives in hud.mjs and reads currentForm / revertForm below.
@@ -48,6 +55,7 @@ import { checkGate, spend, isTracked } from "./economy.mjs";
 // MODULE_ID-prefixed template literal as an i18n key, and these are query names.
 const QUERY_TRANSFORM = MODULE_ID + ".transform";
 const QUERY_CLEANUP = MODULE_ID + ".cleanupForms";
+const QUERY_REVERT = MODULE_ID + ".revertForm";
 const QUERY_TIMEOUT = 30000;
 
 /**
@@ -71,6 +79,7 @@ const folderOn = () => game.settings.get(MODULE_ID, "transformFolder") !== false
 export function registerTransforms() {
   CONFIG.queries[QUERY_TRANSFORM] = answerTransform;
   CONFIG.queries[QUERY_CLEANUP] = answerCleanup;
+  CONFIG.queries[QUERY_REVERT] = answerRevert;
   patchTransformActivity();
   patchRevert();
   // Both names: dnd5e 5.x fires the two side by side with the same arguments, and
@@ -79,6 +88,7 @@ export function registerTransforms() {
   Hooks.on("dnd5e.transformActor", prepareCopy);
   Hooks.on("dnd5e.transformActorV2", prepareCopy);
   Hooks.on("dnd5e.postUseActivity", takeForm);
+  Hooks.on("preUpdateToken", keepTokenName);
   Hooks.once("ready", sweepLeftovers);
   registerEnds();
   // The form list is cached per session (form-picker.mjs); a compendium creature
@@ -311,6 +321,35 @@ function prepareCopy(host, source, data, settings) {
   if (!flags) return;
   data.flags ??= {};
   data.flags[MODULE_ID] = flags;
+  // dnd5e names the copy after the creature it is made from: from a form that is
+  // "Mira (Wolf) (Rat)". The original's name it is.
+  const original = originalOf(host);
+  if (original?.name && source?.name) data.name = `${original.name} (${source.name})`;
+}
+
+/** The creature a form stands for; the actor itself when it is not one. */
+function originalOf(actor) {
+  return game.actors?.get(actor?.getFlag?.("dnd5e", "originalActor")) ?? actor;
+}
+
+/**
+ * preUpdateToken: the token's half of the same naming. dnd5e names a transformed token
+ * `${current name} (${form})`, so a token already in a form - a second Wild Shape, or
+ * one a way back never reached - grows another bracket. A token that has been
+ * transformed carries its pre-form look in dnd5e's previousTokenData, and that name is
+ * the one to start from. Only a name dnd5e built that way is touched - the current name
+ * plus a bracket, on a token that is in a form; the way back sets the old name itself.
+ * Nothing else marks the update: Wolf into Wolf changes no picture, and Foundry's diff
+ * drops a transform flag the token already has.
+ */
+export function keepTokenName(token, changes) {
+  if (typeof changes?.name !== "string") return;
+  const before = token?.getFlag?.("dnd5e", "previousTokenData")?.name;
+  if (!before || before === token.name) return;
+  const prefix = `${token.name} (`;
+  if (changes.name.startsWith(prefix) && changes.name.endsWith(")")) {
+    changes.name = `${before} (${changes.name.slice(prefix.length)}`;
+  }
 }
 
 /** The same for an unlinked token, after the fact: its actor already wears the form. */
@@ -360,7 +399,7 @@ export function formFlags(host, source, items, settings) {
  */
 function formInfo(host, preset) {
   if (preset !== "wildshape") return { preset };
-  const original = game.actors?.get(host?.getFlag?.("dnd5e", "originalActor")) ?? host;
+  const original = originalOf(host);
   const levels = Number(original?.classes?.druid?.system?.levels ?? host?.classes?.druid?.system?.levels) || 0;
   const hours = Math.floor(levels / 2);
   const now = Number(game.time?.worldTime) || 0;
@@ -398,12 +437,72 @@ function patchRevert() {
   proto.revertOriginalForm = async function (options = {}) {
     const leftovers = !game.user.isGM && this.isPolymorphed && !this.isToken ? formCopies(this) : [];
     const result = await revert.call(this, options);
-    if (result && leftovers.length) {
+    if (!result) return result;
+    // What dnd5e could not reach from this client's canvas.
+    await restoreTokens();
+    if (leftovers.length) {
       game.users.activeGM?.query(QUERY_CLEANUP, { ids: leftovers }, { timeout: QUERY_TIMEOUT })
         .catch(err => console.warn(`${MODULE_ID} | the GM did not clean up after a change back`, err));
     }
     return result;
   };
+}
+
+/**
+ * Linked tokens still dressed as a form nobody wears: transformed (dnd5e flags the
+ * token itself), and their actor is gone (a GM's way back deletes the copy) or no
+ * longer transformed (a player's way back only unflags it). Each with the original
+ * it is to be put back to; one whose original is gone as well is left alone.
+ */
+function strandedTokens() {
+  const stranded = [];
+  for (const scene of game.scenes ?? []) {
+    for (const token of scene.tokens ?? []) {
+      if (!token.actorLink || !token.getFlag?.("dnd5e", "isPolymorphed")) continue;
+      if (game.actors.get(token.actorId)?.getFlag("dnd5e", "isPolymorphed")) continue;
+      const original = game.actors.get(token.getFlag("dnd5e", "originalActor"));
+      if (original) stranded.push({ scene, token, original });
+    }
+  }
+  return stranded;
+}
+
+/**
+ * Put stranded tokens back, by dnd5e's own recipe for the scene it does reach: the
+ * original's prototype token, the pre-form look dnd5e stored on the token, and the
+ * token's place, height, rotation and visibility kept. A player puts back only the
+ * tokens they own (a token whose actor the GM already deleted is the GM's to fix).
+ * Returns how many tokens were put back.
+ */
+async function restoreTokens(stranded = strandedTokens()) {
+  const byScene = new Map();
+  for (const entry of stranded) {
+    if (!game.user.isGM && !entry.token.isOwner) continue;
+    if (!byScene.has(entry.scene)) byScene.set(entry.scene, []);
+    byScene.get(entry.scene).push(entry);
+  }
+  let restored = 0;
+  for (const [scene, entries] of byScene) {
+    try {
+      const updates = [];
+      for (const { token, original } of entries) {
+        const update = (await original.getTokenDocument()).toObject();
+        update._id = token.id;
+        update.elevation = token.elevation;
+        update.hidden = token.hidden;
+        update.rotation = token.rotation;
+        foundry.utils.mergeObject(update, token.getFlag("dnd5e", "previousTokenData") ?? {});
+        delete update.x;
+        delete update.y;
+        updates.push(update);
+      }
+      await scene.updateEmbeddedDocuments("Token", updates, { diff: false, recursive: false });
+      restored += updates.length;
+    } catch (err) {
+      console.warn(`${MODULE_ID} | could not put the tokens on ${scene.name} back into their own shape`, err);
+    }
+  }
+  return restored;
 }
 
 /**
@@ -421,6 +520,9 @@ function isLeftover(actor) {
 
 async function answerCleanup({ ids } = {}) {
   if (!game.user.isGM || !Array.isArray(ids)) return 0;
+  // Tokens the player could not reach first: a copy a token still points at is not
+  // a leftover, and would stay.
+  await restoreTokens();
   const doomed = ids.map(id => game.actors.get(id)).filter(isLeftover);
   if (!doomed.length) return 0;
   await Actor.implementation.deleteDocuments(doomed.map(a => a.id));
@@ -434,6 +536,9 @@ async function answerCleanup({ ids } = {}) {
  */
 async function sweepLeftovers() {
   if (!game.user.isActiveGM) return;
+  // Tokens a way back left dressed as a beast while nobody could fix them - also the
+  // ones an earlier version of this module left that way.
+  await restoreTokens();
   const doomed = (formFolder()?.contents ?? []).filter(isLeftover);
   if (!doomed.length) return;
   try {
@@ -498,11 +603,44 @@ export async function revertForm(actor, combatant) {
     }
     if (gate === "warn") ui.notifications.info(msg);
   }
-  const result = await actor.revertOriginalForm({ renderSheet: false });
+  const result = await changeBack(actor);
   if (result && book) {
     await spend(combatant, "bonus", { label: game.i18n.localize(`${MODULE_ID}.forms.leave`) });
   }
   return result;
+}
+
+/**
+ * The way back itself. A player's goes through the GM's client, like the way there:
+ * the GM may put back every token on every scene and delete the copy at once, where a
+ * player's own revert can only reach their canvas and unflag. Without a GM online, the
+ * player's client does what it can, and the GM's next login does the rest.
+ */
+async function changeBack(actor) {
+  const gm = game.users.activeGM;
+  if (game.user.isGM || !gm) return actor.revertOriginalForm({ renderSheet: false });
+  let done = false;
+  try {
+    done = await gm.query(QUERY_REVERT, { actorUuid: actor.uuid, userId: game.user.id }, { timeout: QUERY_TIMEOUT });
+  } catch (err) {
+    console.warn(`${MODULE_ID} | no answer from the GM to a change back`, err);
+  }
+  if (!done) ui.notifications.warn(game.i18n.localize(`${MODULE_ID}.forms.revertFailed`));
+  return done || null;
+}
+
+/** CONFIG.queries handler, on the GM's client: a player's creature changes back. */
+async function answerRevert({ actorUuid, userId } = {}) {
+  try {
+    if (!game.user.isGM) return false;
+    const actor = await fromUuid(actorUuid);
+    const user = game.users.get(userId);
+    if (!actor?.isPolymorphed || !user || !actor.testUserPermission(user, "OWNER")) return false;
+    return !!(await actor.revertOriginalForm({ renderSheet: false }));
+  } catch (err) {
+    console.error(`${MODULE_ID} | changing back for a player failed`, err);
+    return false;
+  }
 }
 
 /* -------------------------------------------- */
@@ -545,7 +683,7 @@ function isWildShapeForm(actor) {
  * moment before the actor's own status set has caught up with it.
  */
 export function endReason(actor, now = game.time?.worldTime, statuses = null) {
-  if (!isWildShapeForm(actor)) return null;
+  if (!isWildShapeForm(actor) || superseded(actor)) return null;
   const hp = actor.system?.attributes?.hp;
   if (hp && Number(hp.max) > 0 && Number(hp.value) <= 0) return "hp";
   const has = (set) => [...(set ?? [])].some(s => ENDING.has(s));
@@ -553,6 +691,17 @@ export function endReason(actor, now = game.time?.worldTime, statuses = null) {
   const until = actor.getFlag(MODULE_ID, "form")?.until;
   if (Number.isFinite(until) && Number.isFinite(now) && now >= until) return "time";
   return null;
+}
+
+/**
+ * A form that a second Wild Shape replaced: dnd5e leaves the first copy flagged as worn
+ * until the way back, though nothing wears it. Its clock still runs and its hit points
+ * are stale - ending it would write those onto the druid.
+ */
+function superseded(actor) {
+  if (actor.isToken) return false;
+  return (game.actors ?? []).some(other => other !== actor && other.getFlag("dnd5e", "isPolymorphed")
+    && (other.getFlag("dnd5e", "previousActorIds") ?? []).includes(actor.id));
 }
 
 function checkForm(actor, statuses = null) {
@@ -592,25 +741,16 @@ function sweepForms() {
 }
 
 /**
- * Which client ends a form. Exactly one, worked out the same way on all of them:
- * dnd5e puts a linked copy's tokens back only on the scene the reverting client is
- * VIEWING (Actor5e#revertOriginalForm goes through the canvas), so the user who ends it
- * has to be looking at its token. The GM when they are, or when the form has no token
- * anywhere; otherwise an owner who is; otherwise the GM regardless. An unlinked token is
- * put back through its scene, not the canvas, and the GM can do that from anywhere.
+ * Which client ends a form. Exactly one, worked out the same way on all of them: the
+ * GM's, who may delete the copy and put back every token on every scene; without a GM
+ * online, the first owner's, whose client puts back what it can (see restoreTokens).
  */
 export function whoEnds(actor) {
   const gm = game.users?.activeGM ?? null;
-  const owners = (game.users ?? [])
+  if (gm) return gm;
+  return (game.users ?? [])
     .filter(u => u.active && !u.isGM && actor.testUserPermission(u, "OWNER"))
-    .sort((a, b) => a.id.localeCompare(b.id));
-  if (actor.isToken) return gm ?? owners[0] ?? null;
-  const scenes = new Set();
-  for (const scene of game.scenes ?? []) {
-    if (scene.tokens.some(t => t.actorLink && t.actorId === actor.id)) scenes.add(scene.id);
-  }
-  if (!scenes.size || (gm && scenes.has(gm.viewedScene))) return gm ?? owners[0] ?? null;
-  return owners.find(u => scenes.has(u.viewedScene)) ?? gm ?? owners[0] ?? null;
+    .sort((a, b) => a.id.localeCompare(b.id))[0] ?? null;
 }
 
 /** Still in the world: a hook can arrive for a copy the revert has just deleted. */
