@@ -30,6 +30,13 @@ const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applicat
  * The actor's portrait art only where none of these can be shown: a wildcard
  * prototype names a pattern rather than a file, a video cannot be an <img>, and core's
  * mystery man says less than a portrait the actor does have.
+ *
+ * "The combatant's picture" means one somebody SET on the combatant (its source).
+ * Core fills the combatant's `img` from the token once, when the combatant is prepared,
+ * and does not redo it when the token changes - so after a Wild Shape, or the way
+ * back, the derived value still held the other shape's picture until something else
+ * happened to re-prepare the combatant, and the bar showed the druid with the ape's
+ * face. The token itself is read live instead.
  */
 function portraitImage(actor, combatant) {
   if (!actor) return null;
@@ -40,11 +47,19 @@ function portraitImage(actor, combatant) {
     ?? (actor.isToken ? actor.token : actor.getActiveTokens?.(true, true)?.[0])
     ?? null;
   const proto = actor.prototypeToken;
-  const shown = [combatant?.img, token?.texture?.src, proto?.randomImg ? null : proto?.texture?.src]
+  const shown = [combatant?._source?.img, token?.texture?.src, proto?.randomImg ? null : proto?.texture?.src]
     .find(src => src && !VideoHelper?.hasVideoExtension?.(src)
       && !(src === fallback && actor.img && actor.img !== fallback));
   return shown ?? actor.img ?? combatant?.img ?? null;
 }
+
+/**
+ * A combatant's picture and name as they are NOW - see portraitImage for why the
+ * prepared `img` and `name` cannot be trusted after a token changes shape. Set on the
+ * combatant itself, then its token, then whatever core prepared.
+ */
+const combatantImg = (c) => c?._source?.img || c?.token?.texture?.src || c?.img || c?.actor?.img || null;
+const combatantName = (c) => c?._source?.name || c?.token?.name || c?.name || "";
 
 /**
  * What a pool tile says in words, beside its pips. The pips already count; the words
@@ -1201,8 +1216,8 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
     const shown = current && (current.visible ?? !current.hidden);
     const turnOf = !current ? null : shown
       ? {
-        img: current.img ?? current.token?.texture?.src ?? current.actor?.img ?? null,
-        tooltip: game.i18n.format(`${MODULE_ID}.turnOf`, { name: current.name ?? "" })
+        img: combatantImg(current),
+        tooltip: game.i18n.format(`${MODULE_ID}.turnOf`, { name: combatantName(current) })
       }
       : { img: null, tooltip: game.i18n.localize(`${MODULE_ID}.turnOfHidden`) };
 
@@ -1216,7 +1231,7 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
     const notice = tracked && actor ? attackNotice(actor) : null;
     // No name on the bar any more - the token says who it is - so the portrait's
     // tooltip carries it, ahead of what a click does.
-    const name = combatant?.name ?? actor?.name ?? "";
+    const name = (combatant ? combatantName(combatant) : "") || actor?.name || "";
     // A transformed creature (Wild Shape, Polymorph) gets a way back on its portrait,
     // for whoever may change it. Named after the creature it turns back into.
     const original = actor?.isPolymorphed ? game.actors.get(actor.getFlag("dnd5e", "originalActor")) : null;
