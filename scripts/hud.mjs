@@ -16,6 +16,7 @@ import { showsPurse, wealth, formatCoins } from "./materials.mjs";
 import { useFromBar } from "./targeting.mjs";
 import { cycleMode, modeLegendHtml } from "./attack-modes.mjs";
 import { hoverCardHtml } from "./hover-card.mjs";
+import { currentForm, revertForm } from "./transform.mjs";
 import { updateTimerDisplay, toggleTimerHold, resetTimer, turnLocked } from "./turn-timer.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
@@ -378,6 +379,7 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
       // the supported way to opt in (foundryvtt/foundryvtt#10704).
       adjustPool: { handler: CombatHUD.#onAdjustPool, buttons: [0, 2] },
       reset: CombatHUD.#onReset,
+      revertForm: CombatHUD.#onRevertForm,
       endTurn: CombatHUD.#onEndTurn,
       timerHold: () => toggleTimerHold(),
       timerReset: () => resetTimer()
@@ -452,6 +454,11 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
    *   bar filled up with that goblin - useless during someone else's turn, and it
    *   printed the monster's entire ability list into their UI. It also hid their
    *   own reaction pips at exactly the moment a reaction is worth spending.
+   *
+   * The assigned character goes through currentForm: a wild-shaped druid's tokens
+   * stand for a copy of the druid, while the user's character still names the druid
+   * themself - so without that step the bar kept the druid's spells under a wolf.
+   * A selected token and a combatant already lead to the form; only this does not.
    */
   get subjectActor() {
     const controlled = canvas?.tokens?.controlled?.find(t => t.actor?.isOwner)?.actor;
@@ -459,12 +466,12 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
 
     if (game.user.isGM) {
       const acting = game.combat?.started ? this.combatant?.actor : null;
-      return acting ?? game.user.character ?? null;
+      return acting ?? currentForm(game.user.character) ?? null;
     }
 
     // A player without an assigned character still gets their own creature if one
     // of theirs is in the fight (a summon, a swapped-in NPC).
-    return game.user.character
+    return currentForm(game.user.character)
       ?? game.combat?.combatants.find(c => c.actor?.isOwner)?.actor
       ?? null;
   }
@@ -1210,6 +1217,15 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
     // No name on the bar any more - the token says who it is - so the portrait's
     // tooltip carries it, ahead of what a click does.
     const name = combatant?.name ?? actor?.name ?? "";
+    // A transformed creature (Wild Shape, Polymorph) gets a way back on its portrait,
+    // for whoever may change it. Named after the creature it turns back into.
+    const original = actor?.isPolymorphed ? game.actors.get(actor.getFlag("dnd5e", "originalActor")) : null;
+    const wildShape = actor?.getFlag?.("dnd5e", "transformOptions")?.preset === "wildshape";
+    const revert = actor?.isPolymorphed && this.#editable ? {
+      tooltip: game.i18n.format(`${MODULE_ID}.forms.${wildShape ? "revertWildShape" : "revert"}`, {
+        name: original?.name ?? ""
+      })
+    } : null;
     return {
       hasSubject: !!actor,
       inCombat,
@@ -1265,7 +1281,8 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
         : game.i18n.localize(`${MODULE_ID}.config.open`),
       editable: this.#editable,
       canEndTurn,
-      turnOf
+      turnOf,
+      revert
     };
   }
 
@@ -1410,6 +1427,15 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
       await refund(combatant, type, 1);
     }
     return this.render();
+  }
+
+  /**
+   * The paw on a transformed creature's portrait: back into the original (see
+   * transform.revertForm, which books the bonus action Wild Shape costs to leave).
+   */
+  static async #onRevertForm() {
+    if (this.#timedOut()) return;
+    return revertForm(this.subjectActor, this.subjectCombatant);
   }
 
   static async #onReset() {

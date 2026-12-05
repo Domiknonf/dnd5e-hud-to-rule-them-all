@@ -69,6 +69,13 @@
         <img class="hudtra-portrait" src="{{img}}" alt="{{name}}">
         {{#if isDying}}<i class="hudtra-skull fa-solid fa-skull"></i>{{/if}}
       </button>
+      {{!-- Shape-shifted (Wild Shape, Polymorph): the way back, on the picture that
+           shows the form. A sibling of the portrait button, never inside it. --}}
+      {{#if revert}}
+      <button type="button" class="hudtra-revert" data-action="revertForm" data-tooltip-text="{{revert.tooltip}}">
+        <i class="fa-solid fa-paw"></i>
+      </button>
+      {{/if}}
     </div>
     {{!-- While a creature is dying the number here is "0/something" and says nothing
          anybody needs; the death saves are the only live information left, so they

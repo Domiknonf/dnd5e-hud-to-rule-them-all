@@ -15,6 +15,7 @@ import { checkMaterials, payMaterials, decorateUsageDialog } from "./materials.m
 import { interceptUse } from "./targeting.mjs";
 import { applyArmedMode } from "./attack-modes.mjs";
 import { registerAutomations } from "./automation/index.mjs";
+import { registerTransforms } from "./transform.mjs";
 import "./map-markers.mjs";
 import { registerTurnTimer } from "./turn-timer.mjs";
 
@@ -25,11 +26,13 @@ import { registerTurnTimer } from "./turn-timer.mjs";
 Hooks.once("init", () => {
   registerSettings();
   registerAutomations();
+  registerTransforms();
   registerSocket();
   const { loadTemplates } = foundry.applications.handlebars;
   loadTemplates([
     `modules/${MODULE_ID}/templates/hud.hbs`,
-    `modules/${MODULE_ID}/templates/config.hbs`
+    `modules/${MODULE_ID}/templates/config.hbs`,
+    `modules/${MODULE_ID}/templates/form-picker.hbs`
   ]);
 });
 
@@ -217,6 +220,13 @@ const effectActor = (effect) =>
 // one - so these route through refreshHUDFor, which drops the updates that cannot
 // reach it. Anything that decides WHO is shown (above) redraws unconditionally.
 Hooks.on("updateActor", (doc, changed) => refreshHUDFor(doc, changed));
+// A transformation creates a copy of the creature and a change back deletes it, and
+// either can move the bar: a player without a selected token falls back to their
+// character, which the bar follows into its current form (transform.currentForm).
+// Neither copy is the creature on the bar yet - or any more - so no filtering.
+const isForm = (doc) => !!doc?.getFlag?.("dnd5e", "originalActor");
+Hooks.on("createActor", (doc) => { if (isForm(doc)) refreshHUD(); });
+Hooks.on("deleteActor", (doc) => { if (isForm(doc)) refreshHUD(); });
 Hooks.on("createItem", (doc) => refreshHUDFor(doc.actor));
 Hooks.on("updateItem", (doc) => refreshHUDFor(doc.actor));
 Hooks.on("deleteItem", (doc) => refreshHUDFor(doc.actor));

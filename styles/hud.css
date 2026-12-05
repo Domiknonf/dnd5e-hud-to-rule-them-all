@@ -420,6 +420,29 @@
     color: var(--hudtra-danger);
   }
 
+  /* Shape-shifted: the way back, a paw on the portrait's rim - in the bonus action's
+     colour, because leaving Wild Shape is one. Sits over the ring, outside the round
+     clip of the portrait button, so it is never cut in half. */
+  #hud-to-rule-them-all .hudtra-revert {
+    position: absolute;
+    right: -0.2em;
+    bottom: -0.2em;
+    width: calc(var(--hudtra-portrait) * 0.36);
+    height: calc(var(--hudtra-portrait) * 0.36);
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--hudtra-pool-bonus);
+    border-radius: 50%;
+    background: var(--hudtra-bg);
+    color: var(--hudtra-pool-bonus);
+    font-size: calc(var(--hudtra-portrait) * 0.17);
+    box-shadow: 0 0 0.4em color-mix(in srgb, var(--hudtra-pool-bonus) 35%, transparent);
+  }
+  #hud-to-rule-them-all .hudtra-revert:hover {
+    background: var(--hudtra-pool-bonus);
+    color: var(--hudtra-sunk);
+  }
+
   /* The number you read. Big, because it is the one a player checks every turn - a
      step smaller from five digits on, so a dragon's fits the same column. It meets the
      chips in the middle of the portrait's height. */
@@ -2142,4 +2165,178 @@
   .hudtra-target-rule-dialog .hudtra-target-rule label.checkbox {
     display: flex; align-items: center; gap: 0.25rem; white-space: nowrap;
   }
+
+  /* ---- Form picker (form-picker.mjs) ----
+     A windowed application like the config dialog, so it follows Foundry's theme
+     variables rather than the bar's fixed palette: it has to read in light and dark. */
+  /* The list scrolls, not the window: header and footer stay put. */
+  .hudtra-form-picker .window-content { padding: 0; overflow: hidden; }
+  .hudtra-form-picker .hudtra-forms {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+  .hudtra-form-picker .hudtra-forms-head {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.6rem 0.75rem 0.5rem;
+    border-bottom: 1px solid var(--color-border-light-tertiary, rgb(128 128 128 / 0.35));
+  }
+  .hudtra-form-picker .hudtra-forms-summary {
+    margin: 0;
+    font-size: var(--font-size-12, 0.85em);
+    opacity: 0.8;
+  }
+  .hudtra-form-picker .hudtra-forms-controls { display: flex; gap: 0.5rem; }
+  .hudtra-form-picker .hudtra-forms-controls input { flex: 1 1 auto; min-width: 0; }
+  .hudtra-form-picker .hudtra-forms-controls select { flex: 0 1 13rem; min-width: 0; }
+
+  .hudtra-form-picker .hudtra-forms-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0.4rem 0.75rem 0.6rem;
+  }
+  .hudtra-form-picker .hudtra-forms-section + .hudtra-forms-section { margin-top: 0.6rem; }
+  .hudtra-form-picker .hudtra-forms-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0.3rem 0 0.25rem;
+    padding-bottom: 0.2rem;
+    border-bottom: 1px solid var(--color-border-light-tertiary, rgb(128 128 128 / 0.35));
+    font-size: var(--font-size-14, 1em);
+  }
+  .hudtra-form-picker .hudtra-forms-section.known-forms .hudtra-forms-heading > i { color: #d4a72c; }
+  .hudtra-form-picker .hudtra-forms-count {
+    margin-left: auto;
+    font-weight: normal;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.7;
+  }
+  .hudtra-form-picker .hudtra-forms-count.over { color: #c0392b; opacity: 1; font-weight: bold; }
+  .hudtra-form-picker :is(.hudtra-forms-hint, .hudtra-forms-empty, .hudtra-forms-nomatch) {
+    margin: 0.3rem 0;
+    font-style: italic;
+    opacity: 0.75;
+  }
+  .hudtra-form-picker .hudtra-forms-nomatch { display: none; }
+  .hudtra-form-picker .hudtra-forms-section.no-match .hudtra-forms-nomatch { display: block; }
+
+  .hudtra-form-picker .hudtra-forms-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+  .hudtra-form-picker .hudtra-form {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    border: 1px solid transparent;
+    border-radius: 0.35rem;
+  }
+  .hudtra-form-picker .hudtra-form.hidden { display: none; }
+  .hudtra-form-picker .hudtra-form:hover {
+    border-color: var(--color-border-highlight, currentColor);
+    background: var(--color-bg-option, rgb(128 128 128 / 0.12));
+  }
+  .hudtra-form-picker .hudtra-form.disabled { opacity: 0.55; }
+  .hudtra-form-picker .hudtra-form button {
+    width: auto;
+    min-width: 0;
+    margin: 0;
+    border: none;
+    background: none;
+    box-shadow: none;
+  }
+  .hudtra-form-picker .hudtra-form .hudtra-form-pick {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.25rem 0.35rem;
+    text-align: left;
+    line-height: 1.2;
+  }
+  .hudtra-form-picker .hudtra-form-pick:disabled { cursor: default; }
+  .hudtra-form-picker .hudtra-form-pick img,
+  .hudtra-form-picker .hudtra-form-noimg {
+    flex: 0 0 auto;
+    width: 2.4rem;
+    height: 2.4rem;
+    object-fit: cover;
+    border: 1px solid var(--color-border-light-tertiary, rgb(128 128 128 / 0.35));
+    border-radius: 0.3rem;
+  }
+  .hudtra-form-picker .hudtra-form-noimg { display: grid; place-items: center; opacity: 0.6; }
+  .hudtra-form-picker .hudtra-form-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .hudtra-form-picker .hudtra-form-name {
+    font-weight: bold;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .hudtra-form-picker .hudtra-form-meta {
+    font-size: var(--font-size-12, 0.85em);
+    opacity: 0.75;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .hudtra-form-picker .hudtra-form-cr {
+    flex: 0 0 auto;
+    font-variant-numeric: tabular-nums;
+    font-weight: bold;
+    white-space: nowrap;
+  }
+  /* A fixed width, so the CR beside it lines up from row to row. */
+  .hudtra-form-picker .hudtra-form-book {
+    flex: 0 0 5rem;
+    text-align: center;
+    padding: 0.05rem 0.35rem;
+    border: 1px solid var(--color-border-light-tertiary, rgb(128 128 128 / 0.35));
+    border-radius: 0.25rem;
+    font-size: var(--font-size-11, 0.75em);
+    opacity: 0.8;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Under .hudtra-form like the button reset above, which would otherwise win on
+     specificity and shrink the icon buttons to their glyph. */
+  .hudtra-form-picker .hudtra-form .hudtra-form-icon {
+    flex: 0 0 auto;
+    width: 1.8rem;
+    height: 1.8rem;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    opacity: 0.55;
+  }
+  .hudtra-form-picker .hudtra-form .hudtra-form-icon:hover { opacity: 1; }
+  .hudtra-form-picker .hudtra-form.known .hudtra-form-star { color: #d4a72c; opacity: 1; }
+
+  .hudtra-form-picker .hudtra-forms-foot {
+    flex: 0 0 auto;
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-top: 1px solid var(--color-border-light-tertiary, rgb(128 128 128 / 0.35));
+  }
+  .hudtra-form-picker .hudtra-forms-foot button { flex: 0 1 auto; width: auto; white-space: nowrap; }
 }

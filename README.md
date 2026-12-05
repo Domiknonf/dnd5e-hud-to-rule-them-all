@@ -152,6 +152,11 @@ Also most of the other ones just simply don't suit my parties needs, so I'm maki
   dnd5e's own item card — the same card the character sheet shows — beside the button.
   It floats above everything, so no sheet covers it and the bar costs no height for it.
   Click the card, middle-click the slot again, or switch creature to dismiss it.
+- **Wild Shape without the compendium browser.** A transformation asks for its form in
+  a short list: the druid's known forms on top, every creature once in its newest
+  edition, a search field that already has the focus. Closing the list costs no use;
+  picking a form takes it at once, and the bar turns into the beast's — with a paw on
+  the portrait to change back. See [Wild Shape and other transformations](#wild-shape-and-other-transformations).
 - **Passive features.** Feats with nothing to click (Weapon Mastery, Tactical Shift, …)
   get their own tab as read-only reference cards, out of the hotbar slots entirely.
 - **Whose turn it is, at the right end.** The turn ring under the round number is your
@@ -234,6 +239,11 @@ the turn its full time back and lifts the lock.
 
 **Table automations** — Fungal Infestation and Dark One's Blessing, each on its own
 switch; see [Table automations](#table-automations).
+
+**Transformations** — the short form list instead of dnd5e's compendium browser (per
+user, on by default), and whether the copies a transformation creates are kept in a
+folder of their own and deleted on the way back (GM, on by default); see
+[Wild Shape and other transformations](#wild-shape-and-other-transformations).
 
 **Map markers** — on/off, whether players may place them, whether everyone may edit
 every marker, and their size; see [Map markers](#map-markers).
@@ -441,6 +451,51 @@ The limits:
 - **Nothing happens without a GM online**: the GM's client notices the death, creates
   the zombie and grants the temporary hit points.
 
+### Wild Shape and other transformations
+
+dnd5e asks a Transform activity for its form in the full compendium browser, which lists
+every copy of every creature in every book — four Wolves in a world with the SRD, the
+Player's Handbook and the Monster Manual — and only after the use has already been paid
+for. The module asks differently:
+
+- **One short list.** The same creatures dnd5e would offer (its own filters decide: the
+  CR limit, *no Fly Speed* below druid level 8, creature type, and the compendiums the
+  browser is set to search), but **each creature once**, in its most likely edition:
+  the 2024 rules over the 2014 ones, a book's copy (PHB, MM) over the system's SRD copy.
+  The book picker above the list narrows it to one book and remembers the choice; the
+  book is printed on every row.
+- **Known forms.** The star on a row adds the creature to the druid's known forms, which
+  stay on top of the list from then on. They are kept on the character (not on the form),
+  matched by name across books, and counted against the class's *Known Forms* scale
+  (`4/4`) — the count turns red past it, but nothing is refused.
+- **Type, Enter.** The search field has the focus when the list opens; Enter takes the
+  first row that matches. The eye opens a creature's stat block to compare.
+- **Nothing is spent until a form is chosen.** The list comes after dnd5e's own dialog
+  and before the use is paid; closing it cancels the use. Out of uses, dnd5e says so and
+  no list opens.
+- **The form is taken at once** when a creature changes its own shape (Wild Shape, or
+  anything else with range *Self*) — no Transform button on the chat card to find.
+  Polymorph and other spells cast on someone else keep that button, which works on the
+  selected tokens. A player's change of shape is carried out by the GM's client, so
+  players need no permission to create actors; dnd5e's *Allow Polymorphing* setting
+  still decides whether they may transform at all. Using Wild Shape again while in a
+  form replaces the form.
+- **The bar follows.** The selected token, the combatant and the player's own character
+  all lead to the form, so the bar shows the beast's attacks while it is on the map, and
+  the druid's spells again once it is gone. A **paw on the portrait** changes back; for
+  a Wild Shape form that books the bonus action leaving it costs (and *Block* blocks it
+  when none is left). The sheet's own *Restore Transformation* works as well.
+- **No actors piling up.** dnd5e makes a world actor for every transformation, next to
+  the character, and deletes it again only when a GM changes back — a player's change
+  back leaves it in the sidebar for good. With *Keep transformed forms in their own
+  folder* on, the copies are created in a **Transformed Forms** folder and deleted again
+  on the way back, whoever changes back. That needs a GM online; whatever was left while
+  none was is cleared at the GM's next login. An unlinked token changes in place and
+  creates no actor at all.
+- **The full browser is one click away** (*Compendium browser* at the bottom of the
+  list), for anything the list cannot answer. Switching the setting off brings back
+  dnd5e's flow unchanged.
+
 ### Map markers
 
 Double-click (or double-tap) an empty spot of the scene on the Token layer: a small
@@ -505,6 +560,10 @@ QoL, Protection from Evil and Good with and without target data, Bless after sta
 targets, Misty Step, shift-click, Enter / Escape, the right button left to Foundry, refused tokens and
 their reasons, multi-activity items, every targeting override and canvas targeting with `T`. Run it after any change to
 `scripts/targeting.mjs`, `scripts/targeting-config.mjs` or `scripts/effects.mjs`.
+
+`node tools/forms-test.mjs` checks the form list's arithmetic in plain Node: which
+edition of a creature is shown, the book filter, and how known forms are matched,
+starred and unstarred across books.
 
 `node tools/turn-timer-test.cjs` checks the turn timer the same way: the GM's stamp,
 pausing, the GM's hold and reset, counting without a GM online, the red last ten
