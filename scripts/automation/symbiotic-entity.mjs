@@ -215,7 +215,7 @@ export function addDamage(config) {
   if (identifier === HALO) {
     // "Roll the damage die a second time and add it": one more of the same die.
     const roll = config.rolls.find(r => r?.parts?.length);
-    const faces = roll ? dieFaces(roll.parts[0], roll.data) : null;
+    const faces = roll ? dieFaces(roll.parts[0], roll.data ?? activity.getRollData?.() ?? {}) : null;
     if (!faces) return;
     roll.parts.push(`1d${faces}`);
     config[DONE] = true;
@@ -236,11 +236,25 @@ export function addDamage(config) {
   config[DONE] = true;
 }
 
-/** The faces of the first die in a damage formula - `@scale...` resolved - or null. */
+/**
+ * The faces of the first die in a damage formula - `@scale...` resolved - or null.
+ *
+ * A die whose size is itself a formula - `1d(min(10, 4 + 2 * floor((@classes.druid.levels
+ * - 2) / 4)))`, the way imported Halo of Spores items grow their die - keeps that size
+ * as an inner roll until the whole roll is evaluated, and `faces` reads undefined
+ * before that. It is worked out here the way dnd5e's BasicRoll#simplify does it: the
+ * inner roll is evaluated on its own, when it is plain arithmetic.
+ */
 export function dieFaces(formula, data = {}) {
   try {
-    const faces = new Roll(String(formula ?? ""), data).dice[0]?.faces;
-    return Number.isFinite(faces) && faces > 0 ? faces : null;
+    const die = new Roll(String(formula ?? ""), data).dice[0];
+    if (!die) return null;
+    let faces = die.faces;
+    const inner = die._faces;
+    if (!Number.isFinite(faces) && inner instanceof Roll && inner.isDeterministic) {
+      faces = inner.evaluateSync().total;
+    }
+    return Number.isFinite(faces) && faces > 0 ? Math.floor(faces) : null;
   } catch {
     return null;
   }
