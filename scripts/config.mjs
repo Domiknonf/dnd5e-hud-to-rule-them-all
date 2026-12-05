@@ -30,10 +30,15 @@ import { MODULE_ID, FLAGS, CONFIG_SCHEMA } from "./const.mjs";
  * What a creature can do is a property of the creature, not of one token on the
  * canvas, so it is stored on the base Actor. For linked actors (every player
  * character) this resolves to the actor itself and changes nothing.
+ *
+ * The one exception is an unlinked token wearing a transformation (Wild Shape on an
+ * unlinked druid): it is a wolf now, its base actor is still the druid, and the bar it
+ * needs is the wolf's. Its config lives in its own delta (transform.mjs prepareToken),
+ * which dnd5e throws away with the rest of the form on the way back.
  */
 export function configTarget(actor) {
   if (!actor) return null;
-  if (!actor.isToken) return actor;
+  if (!actor.isToken || actor.getFlag?.("dnd5e", "isPolymorphed")) return actor;
   return actor.token?.baseActor ?? game.actors?.get(actor.id) ?? actor;
 }
 

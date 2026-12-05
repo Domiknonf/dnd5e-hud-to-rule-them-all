@@ -95,6 +95,9 @@ export function registerSettings() {
   // World scope: where the copies a transformation creates go is one answer for the
   // whole sidebar, and the GM's client is the one that creates and deletes them.
   reg("transformFolder", { ...WORLD, type: Boolean, default: true });
+  // World scope: one client ends a form for everybody (transform.mjs whoEnds), and a
+  // table either plays by Wild Shape's end conditions or tracks them by hand.
+  reg("wildShapeEnds", { ...WORLD, type: Boolean, default: true });
   // The book the form list was last narrowed to, kept by the list itself.
   game.settings.register(MODULE_ID, "formPickerBook", {
     scope: "client",

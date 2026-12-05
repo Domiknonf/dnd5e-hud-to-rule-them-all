@@ -155,8 +155,10 @@ Also most of the other ones just simply don't suit my parties needs, so I'm maki
 - **Wild Shape without the compendium browser.** A transformation asks for its form in
   a short list: the druid's known forms on top, every creature once in its newest
   edition, a search field that already has the focus. Closing the list costs no use;
-  picking a form takes it at once, and the bar turns into the beast's — with a paw on
-  the portrait to change back. See [Wild Shape and other transformations](#wild-shape-and-other-transformations).
+  picking a form takes it at once, and the bar turns into the beast's own — its actions
+  only, freshly laid out, with a paw on the portrait to change back. At 0 hit points,
+  Incapacitated or when its hours are up, Wild Shape ends by itself and the druid's bar
+  comes back. See [Wild Shape and other transformations](#wild-shape-and-other-transformations).
 - **Passive features.** Feats with nothing to click (Weapon Mastery, Tactical Shift, …)
   get their own tab as read-only reference cards, out of the hotbar slots entirely.
 - **Whose turn it is, at the right end.** The turn ring under the round number is your
@@ -241,8 +243,9 @@ the turn its full time back and lifts the lock.
 switch; see [Table automations](#table-automations).
 
 **Transformations** — the short form list instead of dnd5e's compendium browser (per
-user, on by default), and whether the copies a transformation creates are kept in a
-folder of their own and deleted on the way back (GM, on by default); see
+user, on by default), whether the copies a transformation creates are kept in a
+folder of their own and deleted on the way back (GM, on by default), and whether Wild
+Shape ends by itself when the rules end it (GM, on by default); see
 [Wild Shape and other transformations](#wild-shape-and-other-transformations).
 
 **Map markers** — on/off, whether players may place them, whether everyone may edit
@@ -485,6 +488,21 @@ for. The module asks differently:
   the druid's spells again once it is gone. A **paw on the portrait** changes back; for
   a Wild Shape form that books the bonus action leaving it costs (and *Block* blocks it
   when none is left). The sheet's own *Restore Transformation* works as well.
+- **The beast's own bar.** dnd5e's copy inherits the druid's flags — so the wolf used to
+  come up in the druid's arrangement — and Wild Shape keeps the druid's class features
+  and feats. A form now starts with a bar of its own: the creature's actions, laid out
+  fresh, and everything it kept from the druid **hidden**, except Wild Shape itself (used
+  again, it switches form) and the spells dnd5e lets it keep (Circle of the Moon). Hidden,
+  not gone: the bar's settings show them, and a feature can be put back on the bar like
+  any hidden button. The druid's own layout is untouched and returns with the druid.
+- **It ends by itself.** With *End Wild Shape automatically* on (the default), a Wild
+  Shape form ends when the rules end it: at **0 hit points**, when the creature is
+  **Incapacitated** (unconscious, stunned, paralyzed, petrified, dead), and when its
+  **hours are up** — half the druid level, counted on the world clock, so rests, travel,
+  a calendar module and combat rounds all count. The druid is back with their own bar, and
+  a chat line says why. It is ended by whoever is looking at the token — the GM, or else
+  a player who owns it — because dnd5e puts tokens back only on the scene the ending
+  client is viewing. Polymorph and other transformations are left to the table.
 - **No actors piling up.** dnd5e makes a world actor for every transformation, next to
   the character, and deletes it again only when a GM changes back — a player's change
   back leaves it in the sidebar for good. With *Keep transformed forms in their own
