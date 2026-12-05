@@ -267,6 +267,7 @@
   "dnd5e-hud-to-rule-them-all.forms.leave": "Leave Wild Shape",
   "dnd5e-hud-to-rule-them-all.forms.revert": "Change back into {name}",
   "dnd5e-hud-to-rule-them-all.forms.revertWildShape": "Change back into {name} (bonus action)",
+  "dnd5e-hud-to-rule-them-all.forms.revertFailed": "Changing back did not go through - the GM's client did not answer. Nothing was spent.",
   "dnd5e-hud-to-rule-them-all.forms.ends.hp": "Wild Shape ends: {name} dropped to 0 hit points.",
   "dnd5e-hud-to-rule-them-all.forms.ends.incapacitated": "Wild Shape ends: {name} is incapacitated.",
   "dnd5e-hud-to-rule-them-all.forms.ends.time": "Wild Shape ends: {name}'s hours in this form are up."

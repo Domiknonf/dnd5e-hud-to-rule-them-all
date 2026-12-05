@@ -500,9 +500,16 @@ for. The module asks differently:
   **Incapacitated** (unconscious, stunned, paralyzed, petrified, dead), and when its
   **hours are up** — half the druid level, counted on the world clock, so rests, travel,
   a calendar module and combat rounds all count. The druid is back with their own bar, and
-  a chat line says why. It is ended by whoever is looking at the token — the GM, or else
-  a player who owns it — because dnd5e puts tokens back only on the scene the ending
-  client is viewing. Polymorph and other transformations are left to the table.
+  a chat line says why. Polymorph and other transformations are left to the table.
+- **Tokens come back, wherever they stand.** dnd5e puts a token back only on the scene
+  the reverting client has open; anywhere else it kept the beast's picture and name, and
+  the next Wild Shape appended to that name (*Mira (Ape) (Ape)*). Every way back — the
+  paw, the automatic end, the sheet's *Restore Transformation* — now also puts back
+  linked tokens on every other scene, in their own picture, name and actor, where they
+  stood. A player's way back is carried out by the GM's client, which may touch every
+  token and deletes the copy at once. Tokens an earlier way back left as a beast are put
+  back at the GM's next login. Names are built from the character's own:
+  *Mira (Wolf)*, also when Wild Shape is used again from beast form.
 - **No actors piling up.** dnd5e makes a world actor for every transformation, next to
   the character, and deletes it again only when a GM changes back — a player's change
   back leaves it in the sidebar for good. With *Keep transformed forms in their own
