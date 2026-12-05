@@ -16,6 +16,7 @@ import { interceptUse } from "./targeting.mjs";
 import { applyArmedMode } from "./attack-modes.mjs";
 import { registerAutomations } from "./automation/index.mjs";
 import { registerTransforms } from "./transform.mjs";
+import { registerSummons } from "./summon.mjs";
 import "./map-markers.mjs";
 import { registerTurnTimer } from "./turn-timer.mjs";
 
@@ -27,6 +28,7 @@ Hooks.once("init", () => {
   registerSettings();
   registerAutomations();
   registerTransforms();
+  registerSummons();
   registerSocket();
   const { loadTemplates } = foundry.applications.handlebars;
   loadTemplates([

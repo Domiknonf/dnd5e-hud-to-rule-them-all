@@ -462,3 +462,28 @@ export async function chooseForm(activity, profile) {
   }
   return picker.answer;
 }
+
+/**
+ * The picker, or dnd5e's own browser when the picker hands over to it: `query` is the
+ * activity's original queryActor. Resolves to a uuid, or null when nothing was chosen.
+ * Shared by the transformations (transform.mjs) and the summons (summon.mjs).
+ */
+export async function askForm(activity, profile, query) {
+  const answer = await chooseForm(activity, profile);
+  if (answer?.browse) return query.call(activity, profile);
+  return answer?.uuid ?? null;
+}
+
+/**
+ * Whether paying for this use would fail. dnd5e's own consumption check, asked to
+ * return its errors instead of printing them: the real consume() prints them once.
+ * Asked before the list opens, so a use without uses left is not offered forms first.
+ */
+export async function wouldFail(activity, usageConfig) {
+  try {
+    const result = await activity._prepareUsageUpdates(usageConfig, { returnErrors: true });
+    return Array.isArray(result) && result.length > 0;
+  } catch {
+    return false;
+  }
+}

@@ -1,6 +1,7 @@
 import { MODULE_ID } from "../const.mjs";
 import { whoEnds } from "../transform.mjs";
 import { featureOf } from "./zero-hp.mjs";
+import { isWildShapeItem, wildShapeItem, repairWildShapeTargets } from "./wild-shape-uses.mjs";
 
 /**
  * Symbiotic Entity (Circle of Spores, TCE): as an action the druid spends a use of
@@ -34,7 +35,6 @@ import { featureOf } from "./zero-hp.mjs";
 
 const IDENTIFIER = "symbiotic-entity";
 const HALO = "halo-of-spores";
-const WILD_SHAPE = "wild-shape";
 const DURATION = 600;
 const TEMP_PER_LEVEL = 4;
 const EXTRA = { formula: "1d6", type: "necrotic" };
@@ -64,18 +64,6 @@ export function registerSymbioticEntity() {
 
 const symbioticItem = (actor) => featureOf(actor, IDENTIFIER);
 
-/** Wild Shape: by its identifier, or as the feature whose transformation is Wild Shape. */
-export function isWildShapeItem(item) {
-  if (!item) return false;
-  if (item.identifier === WILD_SHAPE) return true;
-  return [...(item.system?.activities ?? [])].some(a => a?.type === "transform"
-    && (a.settings?.preset === "wildshape" || a.transform?.preset === "wildshape"));
-}
-
-function wildShapeItem(actor) {
-  return featureOf(actor, WILD_SHAPE) ?? actor?.items?.find(isWildShapeItem) ?? null;
-}
-
 /** The activity that IS the feature's use: its action, or its only activity. */
 function isTheUse(activity) {
   const activities = [...(activity?.item?.system?.activities ?? [])];
@@ -83,9 +71,14 @@ function isTheUse(activity) {
   return activity === (action ?? activities[0]);
 }
 
-/** Whether the activity already pays with a Wild Shape use itself. */
+/**
+ * Whether the activity already pays with a Wild Shape use itself - also when its target
+ * names a Wild Shape from another book, which wild-shape-uses.mjs points at the
+ * druid's own for the use.
+ */
 function consumesWildShape(activity) {
   const actor = activity?.actor;
+  repairWildShapeTargets(activity);
   return (activity?.consumption?.targets ?? []).some(target => {
     if (target?.type !== "itemUses" || !target.target) return false;
     let id = target.target;

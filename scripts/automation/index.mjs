@@ -2,6 +2,8 @@ import { onZeroHp, registerZeroHpTrigger } from "./zero-hp.mjs";
 import { fungalInfestation, answerQuery, filterMidiReactions, QUERY } from "./fungal-infestation.mjs";
 import { darkOnesBlessing } from "./dark-ones-blessing.mjs";
 import { registerSymbioticEntity } from "./symbiotic-entity.mjs";
+import { registerWildShapeUses } from "./wild-shape-uses.mjs";
+import { registerWildCompanion } from "./wild-companion.mjs";
 
 /**
  * Table automations: rules this table wants handled the moment a creature drops to
@@ -23,6 +25,10 @@ export function registerAutomations() {
   CONFIG.queries[QUERY] = answerQuery;
   // Only ever fires with Midi QoL active; harmless without it.
   Hooks.on("midi-qol.ReactionFilter", filterMidiReactions);
+  // Before the features that spend a Wild Shape use: their targets are mended first.
+  registerWildShapeUses();
   // Not a 0 HP trigger: a use, two damage rolls and three ways to end. Its own hooks.
   registerSymbioticEntity();
+  // A summon and a rest, not a death: its own hooks too.
+  registerWildCompanion();
 }

@@ -159,6 +159,10 @@ Also most of the other ones just simply don't suit my parties needs, so I'm maki
   only, freshly laid out, with a paw on the portrait to change back. At 0 hit points,
   Incapacitated or when its hours are up, Wild Shape ends by itself and the druid's bar
   comes back. See [Wild Shape and other transformations](#wild-shape-and-other-transformations).
+- **Familiars and other summons, from the same list.** A summon that picks any creature
+  of a challenge rating (Find Familiar, Wild Companion) asks in that list too, before
+  the slot is spent. Players summon even without the permissions dnd5e asks for: the
+  GM's client creates what they place. See [Summons](#summons).
 - **Passive features.** Feats with nothing to click (Weapon Mastery, Tactical Shift, …)
   get their own tab as read-only reference cards, out of the hotbar slots entirely.
 - **Whose turn it is, at the right end.** The turn ring under the round number is your
@@ -239,11 +243,11 @@ timer. **The GM holds and resets it** from the buttons either side of the time, 
 ring's foot: hold stops it until pressed again (a game pause and unpause does not release it), reset gives
 the turn its full time back and lifts the lock.
 
-**Table automations** — Fungal Infestation, Dark One's Blessing and Symbiotic Entity,
-each on its own switch; see [Table automations](#table-automations).
+**Table automations** — Fungal Infestation, Dark One's Blessing, Symbiotic Entity and
+Wild Companion, each on its own switch; see [Table automations](#table-automations).
 
-**Transformations** — the short form list instead of dnd5e's compendium browser (per
-user, on by default), whether the copies a transformation creates are kept in a
+**Transformations** — the short form list instead of dnd5e's compendium browser, for
+transformations and for summons by challenge rating (per user, on by default), whether the copies a transformation creates are kept in a
 folder of their own and deleted on the way back (GM, on by default), and whether Wild
 Shape ends by itself when the rules end it (GM, on by default); see
 [Wild Shape and other transformations](#wild-shape-and-other-transformations).
@@ -463,6 +467,17 @@ by default, switchable without a reload). The first two fire when a creature dro
   used again. Used again while it lasts, it starts a fresh 10 minutes rather than
   stacking. A Wild Shape form never inherits it. An effect the feature or Midi QoL
   applies itself counts too and ends with it.
+- **Wild Companion** (*Automate Wild Companion*) — dnd5e's own item already summons the
+  familiar, with a spell slot or a Wild Shape use, as a Fey, as an action, without the
+  incense. The module adds what the rules say next, and the chat says each time:
+  - **One familiar only.** A familiar summoned through Wild Companion or Find Familiar
+    replaces the druid's old one, from either and on any scene, instead of standing
+    next to it.
+  - **Gone after a long rest.** When the druid finishes a long rest, a familiar from
+    Wild Companion disappears. One from the spell stays.
+
+  Choosing the creature and the GM's help for players are the summon's own; see
+  [Summons](#summons).
 
 The limits:
 
@@ -479,6 +494,17 @@ The limits:
   Halo of Spores as `halo-of-spores`, Wild Shape as `wild-shape` or by its transform
   activity). The 10-minute end only notices world actors, which every player character
   is.
+- **Wild Companion is found by name** too (`wild-companion`, `find-familiar`) and needs
+  dnd5e's summon activity on the item, as the SRD's and the Player's Handbook's have. A
+  familiar is recognised by the item that summoned it, so one placed by hand is left
+  alone. The familiar's tokens are deleted by the GM's client, or by the druid's
+  owner's when no GM is online.
+- **A Wild Shape use that points nowhere** — a feature from one book next to a Wild
+  Shape from another, so dnd5e reports that the item to consume "could not be found" —
+  is pointed at the druid's own Wild Shape for the use: on Symbiotic Entity and Wild
+  Companion always, on any other feature when its target names Wild Shape. The item
+  itself is not changed; the sheet keeps dnd5e's warning until the target is set by
+  hand.
 
 ### Wild Shape and other transformations
 
@@ -546,6 +572,27 @@ for. The module asks differently:
 - **The full browser is one click away** (*Compendium browser* at the bottom of the
   list), for anything the list cannot answer. Switching the setting off brings back
   dnd5e's flow unchanged.
+
+### Summons
+
+dnd5e's summon activity asks for a creature picked by challenge rating — Find Familiar's
+"any CR 0 beast", Wild Companion — in the full compendium browser, and only after the
+slot or the Wild Shape use is paid; closing the browser threw the use away. And a player
+summons only with the *Create Tokens* permission, plus *Create Actors* the first time a
+creature is summoned. Without them the slot was spent and nothing appeared.
+
+- **The form list.** The same list as for Wild Shape — every creature once in its
+  newest edition, the book picker, a search field with the focus — asked **before**
+  anything is paid. Closing it cancels the use. The star keeps favourites on top, per
+  feature. The card's *Summon* button asks the same list. Switched off with the same
+  per-user setting as the transformations' list; dnd5e's flow comes back unchanged.
+- **Players without the permissions.** With a GM online, the player still picks the
+  creature and places it on their own canvas, and the GM's client imports it and puts
+  the token down, owned by whoever owns the summoner. dnd5e's own switch is honoured as
+  it is: without *Allow Summoning* (dnd5e's setting) only a GM summons. The GM's client
+  creates only a creature the summon admits (its challenge rating and type, or the one
+  creature it names) and only for a player who owns the summoner. With no GM online,
+  dnd5e's rules apply unchanged.
 
 ### Map markers
 
