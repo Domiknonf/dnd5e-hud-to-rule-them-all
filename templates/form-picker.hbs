@@ -1,0 +1,81 @@
+{{!-- The form picker (form-picker.mjs). One root element, like every PARTS template.
+     A row is a <li> with three buttons side by side rather than one button with two
+     inside it: a button inside a button is invalid HTML, and the browser closes the
+     outer one before the inner one starts. --}}
+<div class="hudtra-forms">
+  {{#*inline "hudtraFormRow"}}
+  <li class="hudtra-form {{#if known}}known{{/if}} {{#if disabled}}disabled{{/if}}" data-search="{{search}}">
+    <button type="button" class="hudtra-form-pick" data-action="pickForm" data-uuid="{{uuid}}" {{#if disabled}}disabled{{/if}}>
+      {{#if img}}<img src="{{img}}" alt="">{{else}}<span class="hudtra-form-noimg"><i class="fa-solid fa-paw"></i></span>{{/if}}
+      <span class="hudtra-form-text">
+        <span class="hudtra-form-name">{{name}}</span>
+        <span class="hudtra-form-meta">{{meta}}</span>
+      </span>
+      {{#if cr}}<span class="hudtra-form-cr">{{localize "dnd5e-hud-to-rule-them-all.forms.cr"}} {{cr}}</span>{{/if}}
+    </button>
+    {{#if book}}<span class="hudtra-form-book" data-tooltip-text="{{bookTitle}}">{{book}}</span>{{/if}}
+    {{#unless disabled}}
+    <button type="button" class="hudtra-form-icon" data-action="viewForm" data-uuid="{{uuid}}"
+            data-tooltip="dnd5e-hud-to-rule-them-all.forms.view">
+      <i class="fa-solid fa-eye"></i>
+    </button>
+    {{/unless}}
+    <button type="button" class="hudtra-form-icon hudtra-form-star" data-action="starForm"
+            data-uuid="{{uuid}}" data-name="{{name}}"
+            data-tooltip="dnd5e-hud-to-rule-them-all.forms.{{#if known}}unstar{{else}}star{{/if}}">
+      <i class="{{#if known}}fa-solid{{else}}fa-regular{{/if}} fa-star"></i>
+    </button>
+  </li>
+  {{/inline}}
+  <header class="hudtra-forms-head">
+    {{#if summary}}<p class="hudtra-forms-summary"><i class="fa-solid fa-filter"></i> {{summary}}</p>{{/if}}
+    <div class="hudtra-forms-controls">
+      <input type="search" name="search" value="{{search}}" autocomplete="off"
+             placeholder="{{localize "dnd5e-hud-to-rule-them-all.forms.search"}}">
+      <select name="book" data-tooltip="dnd5e-hud-to-rule-them-all.forms.bookHint">
+        {{#each books}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+    </div>
+  </header>
+
+  <div class="hudtra-forms-scroll">
+    {{#if empty}}
+    <p class="hudtra-forms-empty">{{localize "dnd5e-hud-to-rule-them-all.forms.none"}}</p>
+    {{else}}
+    <section class="hudtra-forms-section known-forms">
+      <h3 class="hudtra-forms-heading">
+        <i class="fa-solid fa-star"></i> {{knownLabel}}
+        <span class="hudtra-forms-count {{#if knownOver}}over{{/if}}">{{knownCount}}</span>
+      </h3>
+      {{#if knownRows.length}}
+      <ul class="hudtra-forms-list">
+        {{#each knownRows}}{{> hudtraFormRow}}{{/each}}
+      </ul>
+      <p class="hudtra-forms-nomatch">{{localize "dnd5e-hud-to-rule-them-all.forms.noMatch"}}</p>
+      {{else}}
+      <p class="hudtra-forms-hint">{{knownHint}}</p>
+      {{/if}}
+    </section>
+
+    <section class="hudtra-forms-section all-forms">
+      <h3 class="hudtra-forms-heading">
+        <i class="fa-solid fa-paw"></i> {{localize "dnd5e-hud-to-rule-them-all.forms.all"}}
+        <span class="hudtra-forms-count">{{total}}</span>
+      </h3>
+      <ul class="hudtra-forms-list">
+        {{#each rows}}{{> hudtraFormRow}}{{/each}}
+      </ul>
+      <p class="hudtra-forms-nomatch">{{localize "dnd5e-hud-to-rule-them-all.forms.noMatch"}}</p>
+    </section>
+    {{/if}}
+  </div>
+
+  <footer class="hudtra-forms-foot">
+    <button type="button" data-action="browseForms">
+      <i class="fa-solid fa-book-open-reader"></i> {{localize "dnd5e-hud-to-rule-them-all.forms.browse"}}
+    </button>
+    <button type="button" data-action="cancelPick">
+      <i class="fa-solid fa-xmark"></i> {{localize "dnd5e-hud-to-rule-them-all.forms.cancel"}}
+    </button>
+  </footer>
+</div>

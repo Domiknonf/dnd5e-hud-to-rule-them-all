@@ -88,6 +88,21 @@ export function registerSettings() {
   reg("automationFungalInfestation", { ...WORLD, type: Boolean, default: true });
   reg("automationDarkOnesBlessing",  { ...WORLD, type: Boolean, default: true });
 
+  /* --- Transformations ------------------------------------- */
+  // Per user: the short form list instead of dnd5e's compendium browser, and the
+  // change of shape taken at once (see transform.mjs). Read at the moment of use.
+  reg("formPicker", { ...CLIENT, type: Boolean, default: true });
+  // World scope: where the copies a transformation creates go is one answer for the
+  // whole sidebar, and the GM's client is the one that creates and deletes them.
+  reg("transformFolder", { ...WORLD, type: Boolean, default: true });
+  // The book the form list was last narrowed to, kept by the list itself.
+  game.settings.register(MODULE_ID, "formPickerBook", {
+    scope: "client",
+    config: false,
+    type: String,
+    default: ""
+  });
+
   /* --- Map markers ----------------------------------------- */
   // World scope: the markers are shared by the whole table, so who may place and edit
   // them, and how big they are, is one answer for everybody. See map-markers.mjs.
