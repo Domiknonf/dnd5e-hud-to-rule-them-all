@@ -7,7 +7,7 @@
  *   node tools/forms-test.mjs
  */
 import {
-  BEST_MATCH, formKey, pickEditions, booksOf, knownKeys, cleanKnown, toggleKnown, crLabel
+  BEST_MATCH, formKey, pickEditions, booksOf, knownKeys, cleanKnown, toggleKnown, crLabel, withoutOverlap
 } from "../scripts/forms.mjs";
 
 let fails = 0;
@@ -75,6 +75,20 @@ check("toggleKnown leaves the list it was given alone", known.length, 2);
 check("CR labels as the stat blocks print them",
   [crLabel(0), crLabel(0.125), crLabel(0.25), crLabel(0.5), crLabel(1), crLabel(null), crLabel("x")],
   ["0", "⅛", "¼", "½", "1", "—", "—"]);
+
+// dnd5e's Wild Shape filters, as CompendiumBrowser.applyFilters builds them.
+const filters = [
+  { k: "system.details.cr", o: "lte", v: 0.5 },
+  { k: "system.details.type.value", o: "in", v: ["beast"] },
+  { o: "NOT", v: { k: "system.attributes.movement.fly", o: "gt", v: 0 } },
+  { k: "system.container", o: "in", v: [null, undefined] }
+];
+check("index fields: a parent of a filter key is dropped, equal keys stay", withoutOverlap([
+  "system.source", "system.details.cr", "system.details.type", "system.attributes.movement",
+  "system.attributes.movement.fly", "system.attributes.movement.swim"
+], filters), ["system.source", "system.details.cr", "system.attributes.movement.fly", "system.attributes.movement.swim"]);
+check("index fields: a child of a filter key is dropped too",
+  withoutOverlap(["system.details.cr.value", "system.traits.size"], filters), ["system.traits.size"]);
 
 console.log(fails ? `\n${fails} failure(s)` : "\nall passed");
 process.exit(fails ? 1 : 0);
