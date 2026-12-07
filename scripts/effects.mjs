@@ -42,24 +42,24 @@ function midiAppliesEffects() {
 }
 
 /**
- * Apply every effect of the usage to every current target. Mirrors dnd5e's own
- * EffectApplicationElement#_applyEffectToActor exactly - same origin, same
- * dependentOn flag - so ending concentration removes the effects again, and a later
- * click on the card's Apply button finds them and only refreshes them instead of
- * stacking a second copy.
+ * Apply every effect of the usage to every current target, the way the card's own
+ * Apply button does (see applyEffect) - so ending concentration removes the effects
+ * again, and a later click on that button finds them and only refreshes them instead
+ * of stacking a second copy.
  */
 export async function applyToTargets(activity, results) {
   if (!results?.message || !shouldApply(activity)) return;
-  const effects = (activity.applicableEffects ?? []).filter(e => e.type !== "enchantment");
+  const effects = (await applicableEffects(activity)).filter(e => e.type !== "enchantment");
   if (!effects.length) return;
   const actors = [...new Set([...game.user.targets].map(t => t.actor).filter(Boolean))];
   if (!actors.length) return;
 
+  const message = results.message;
   const caster = activity.actor;
-  const concentration = caster?.effects.get(results.message.system?.concentration ?? "") ?? null;
+  const concentration = caster?.effects.get(message.system?.concentration ?? "") ?? null;
   const flags = {
-    scaling: results.message.system?.scaling ?? null,
-    spellLevel: results.message.system?.spellLevel ?? null
+    scaling: message.system?.scaling ?? null,
+    spellLevel: usageLevel(message)
   };
 
   let delegated = false;
@@ -67,11 +67,11 @@ export async function applyToTargets(activity, results) {
     for (const effect of effects) {
       const request = {
         effectUuid: effect.uuid, actorUuid: actor.uuid,
-        originUuid: (concentration ?? effect).uuid, ...flags
+        originUuid: (concentration ?? effect).uuid, messageId: message.id ?? null, ...flags
       };
       if (game.user.isGM || actor.isOwner) {
         try {
-          await applyEffect(effect, actor, request);
+          await applyEffect(effect, actor, { ...request, message });
         } catch (err) {
           console.warn(`${MODULE_ID} | could not apply ${effect.name} to ${actor.name}`, err);
         }
@@ -86,8 +86,52 @@ export async function applyToTargets(activity, results) {
   }));
 }
 
+/**
+ * The activity's effects as documents. dnd5e 6 hands out profiles from
+ * applicableEffects and the documents only through getApplicableEffects, which may
+ * have to load them first; 5.x hands out the documents themselves.
+ */
+async function applicableEffects(activity) {
+  if (typeof activity?.getApplicableEffects === "function") return (await activity.getApplicableEffects()) ?? [];
+  return activity?.applicableEffects ?? [];
+}
+
+/**
+ * The level a usage card was made at. dnd5e 6 calls it `level` and keeps `spellLevel`
+ * only as a deprecated alias (until 6.2); 5.x has `spellLevel` alone. Decided by the
+ * card's schema, so a card without a level does not trip the deprecation warning.
+ */
+export function usageLevel(message) {
+  const system = message?.system;
+  if (!system) return null;
+  return (system.constructor?.schema?.fields?.level ? system.level : system.spellLevel) ?? null;
+}
+
+/**
+ * dnd5e 6's effect tray (EffectApplicationElement, the card's Apply button), ready to
+ * apply effects from this usage card. In dnd5e 6 the tray prepares an effect from
+ * the card alone: the activity's duration and expiry, system.origin, the source stamp
+ * the button later recognises, the changes resolved for the target. The tray needs
+ * the card and nothing else, so one that is never put on the page does. Null on
+ * dnd5e 5.x - its tray does what applyEffect below does - and without a real card.
+ */
+function effectTray(message) {
+  const Tray = globalThis.customElements?.get?.("effect-application");
+  if (typeof Tray?.prototype?._prepareEffectData !== "function") return null;
+  if (typeof Tray.prototype._applyEffectToActor !== "function") return null;
+  if (!(message instanceof ChatMessage)) return null;
+  const tray = new Tray();
+  tray.chatMessage = message;
+  return tray;
+}
+
 /** The write itself, on whichever client may make it. */
-export async function applyEffect(effect, actor, { originUuid, scaling, spellLevel }) {
+export async function applyEffect(effect, actor, { originUuid, scaling, spellLevel, message = null }) {
+  const tray = effectTray(message);
+  if (tray) return tray._applyEffectToActor(effect, actor);
+
+  // dnd5e 5.x, or no card to go by: what 5.x's EffectApplicationElement#_applyEffectToActor
+  // does - same origin, same dependentOn flag.
   const effectFlags = { flags: { dnd5e: { dependentOn: originUuid, scaling, spellLevel } } };
   const existing = actor.effects.find(e => e.origin === originUuid);
   if (existing) {
@@ -115,5 +159,8 @@ export async function applyEffectRequest(data) {
   if (!(effect.parent instanceof Item) || actor.documentName !== "Actor") return;
   const origin = await fromUuid(data.originUuid);
   if (origin !== effect && !origin?.statuses?.has?.("concentrating")) return;
-  return applyEffect(effect, actor, data);
+  // dnd5e 6 prepares the effect from the usage card: only a card of the effect's own item.
+  let message = data.messageId ? game.messages?.get(data.messageId) ?? null : null;
+  if (message && message.getAssociatedItem?.()?.uuid !== effect.parent.uuid) message = null;
+  return applyEffect(effect, actor, { ...data, message });
 }

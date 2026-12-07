@@ -339,6 +339,75 @@ const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.str
   // Midi with its own auto-apply off: we apply
   await reset({ midi: true, midiApply: "off" }); await bar("pfeg"); await confirm();
   check(`[Midi, its auto-apply off] PfEG on self: we apply the effect`, await L(), [["use", "pfeg", "me"], ["effect", "me"]]);
+
+  /* ---------------- dnd5e 6 (Foundry v14) ---------------- */
+  // A sheet cast is stopped, aimed and used again. dnd5e 6 snapshots the card's targets
+  // into system.targets before the hook; the stale snapshot from the first try must not
+  // override the fresh one of the second use().
+  await reset({ targets: ["gob"] }); await sheet("pfeg"); await confirm("ally");
+  check(`[dnd5e 6] sheet cast: the card gets the aimed target, not the old one`, await p.evaluate(() => cardTargets), ["ally"]);
+
+  // The area: dnd5e 6 places a Region, still handed over as results.templates, and the
+  // card's list of targets lives in system.targets.
+  const area = (template, setup) => p.evaluate(([template, setup]) => {
+    window.done = false; window.updates = [];
+    if (setup === "dnd6") window.dnd5e.dataModels = { chatMessage: { fields: { TargetsField: {
+      getDescriptors: () => [...game.user.targets].map(t => ({ actor: t.actor.uuid })) } } } };
+    if (setup === "dnd5") window.dnd5e.utils = { getTargetDescriptors: () => [...game.user.targets].map(t => ({ uuid: t.actor.uuid })) };
+    const plan = { kind: "area", filter: "creature", count: null, choice: false, fromSelf: false };
+    const inside = x => x >= 200 && x <= 400;
+    const doc = template === "region"
+      ? { documentName: "Region", polygonTree: { testPoint: p => inside(p.x) } }
+      : { x: 0, y: 0, object: { _computeShape: () => ({ contains: inside }) } };
+    const message = { isOwner: true, update: async u => updates.push(u), setFlag: async (...a) => updates.push(a) };
+    T.afterUse(acts.bless, plan, { templates: [doc], message }).then(() => {
+      delete window.dnd5e.dataModels; delete window.dnd5e.utils; window.done = true;
+    });
+  }, [template, setup]).then(() => p.waitForFunction(() => window.done));
+  await reset({}); await area("region", "dnd6");
+  check(`[dnd5e 6] a Region area targets what it covers`, await checked(), ["gob"]);
+  check(`[dnd5e 6] ...and refreshes the card's system.targets`, await p.evaluate(() => updates), [{ "system.targets": [{ actor: "Actor.gob" }] }]);
+  await reset({}); await area("template", "dnd5");
+  check(`[dnd5e 5] a template area refreshes the dnd5e.targets flag`, [await checked(), await p.evaluate(() => updates)], [["gob"], [["dnd5e", "targets", [{ uuid: "Actor.gob" }]]]]);
+
+  // Effects: the documents come from getApplicableEffects, and dnd5e's own effect tray
+  // applies them from the usage card - not this module's copy of what 5.x did.
+  await p.evaluate(() => customElements.define("effect-application", class extends HTMLElement {
+    _prepareEffectData() {}
+    async _applyEffectToActor(effect, actor) { log.push(["tray", actor.name, effect.name, this.chatMessage?.id]); }
+  }));
+  await define("pfeg6", { affects: { type: "willing", count: 1 }, range: { units: "touch" }, effects: true, dnd6: true });
+  await reset({}); await bar("pfeg6"); await confirm();
+  check(`[dnd5e 6] PfEG on self: dnd5e's tray applies it from the card`, await L(), [["use", "pfeg6", "me"], ["tray", "me", "Protected", "msg-pfeg6"]]);
+  await reset({}); await bar("pfeg6"); await confirm("ally");
+  check(`[dnd5e 6] PfEG on an ally: the GM is asked, with the card`, [await L(), await p.evaluate(() => lastSocket.data.messageId)],
+    [[["use", "pfeg6", "ally"], ["socket", "applyEffect", "Actor.ally"]], "msg-pfeg6"]);
+  // The GM's side: the card only when it is one of the effect's own item.
+  const gm = await p.evaluate(async () => {
+    const E = await import('../scripts/effects.mjs');
+    const item = Object.assign(new Item(), { uuid: "Actor.me.Item.i" });
+    const other = Object.assign(new Item(), { uuid: "Actor.me.Item.other" });
+    const eff = { uuid: "Actor.me.Item.i.ActiveEffect.e", name: "Protected", parent: item,
+      toObject: () => ({ name: "Protected" }), constructor: { getInitialDuration: () => ({}) } };
+    const conc = { uuid: "Actor.me.ActiveEffect.conc1", statuses: new Set(["concentrating"]) };
+    const ally = toks[1].actor;
+    ally.documentName = "Actor";
+    const docs = { [eff.uuid]: eff, [conc.uuid]: conc, [ally.uuid]: ally };
+    window.fromUuid = async uuid => docs[uuid] ?? null;
+    const cards = { own: new ChatMessage({ id: "own", getAssociatedItem: () => item }),
+      other: new ChatMessage({ id: "other", getAssociatedItem: () => other }) };
+    game.messages = { get: id => cards[id] };
+    log.length = 0;
+    const request = { effectUuid: eff.uuid, actorUuid: ally.uuid, originUuid: conc.uuid };
+    for (const messageId of ["own", "other", "gone"]) {
+      ally.effects.list = [];
+      await E.applyEffectRequest({ ...request, messageId });
+    }
+    delete ally.documentName; delete window.fromUuid; delete game.messages;
+    return log.slice();
+  });
+  check(`[dnd5e 6] GM: dnd5e's tray with the item's own card, else as 5.x did`, gm,
+    [["tray", "ally", "Protected", "own"], ["effect", "ally"], ["effect", "ally"]]);
   check('no page errors or warnings', errs, []);
   console.log(fails ? `\n${fails} FAILED` : "\nall passed");
   await b.close(); srv.close();

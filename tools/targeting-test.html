@@ -19,7 +19,7 @@ window.CONFIG = { DND5E: { movementUnits: { ft: {}, mi: {} }, currencies: {} } }
 window.settings = { targetPicker: "always", aimHighlight: true, autoApplyEffects: true, materialGold: false };
 window.midi = { active: false, autoItemEffects: "applyRemove" };
 window.game = { user: { id: "u1", isGM: false, get targets() { const s = new Set([...window.targets].map(id => toks.find(t => t.id === id))); s.size; return s; } },
-  users: { activeGM: { id: "gm" } }, socket: { emit: (s, d) => log.push(["socket", d.action, d.data.actorUuid]) },
+  users: { activeGM: { id: "gm" } }, socket: { emit: (s, d) => { window.lastSocket = d; log.push(["socket", d.action, d.data.actorUuid]); } },
   settings: { get: (m, k) => m === "midi-qol" ? { autoItemEffects: midi.autoItemEffects } : settings[k] },
   modules: { get: id => id === "midi-qol" ? { active: midi.active } : null },
   i18n: { localize: k => k.split(".").pop(), format: (k, d) => k.split(".").pop() + JSON.stringify(d) } };
@@ -69,6 +69,8 @@ new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) i
   .observe(document.body, { childList: true });
 window.ActiveEffect = { implementation: { create: async (data, { parent }) => { parent.effects.list.push(data); log.push(["effect", parent.name]); return data; } } };
 window.Item = class {};
+// A usage card that is a real document, as dnd5e 6's effect tray needs one.
+window.ChatMessage = class { constructor(data) { Object.assign(this, data); } };
 window.ui = { notifications: { info: m => log.push(["info", m]), warn: m => log.push(["warn", m]) } };
 window.foundry = { utils: {
   deepClone: o => structuredClone(o), setProperty() {},
@@ -105,12 +107,23 @@ window.mkAct = (id, o) => {
     range: o.range ?? { units: "touch" }, target: { affects: o.affects ?? {}, template: o.template ?? {} },
     effects: o.effects ? [{ effect }] : [], applicableEffects: o.effects ? [effect] : [],
     item: { id: "i", name: o.name ?? id, system: { level: 1 } }, actor, canUse: true };
-  act.use = async (usage = {}) => {
+  // dnd5e 6: applicableEffects are profiles, the documents come from getApplicableEffects,
+  // and the usage card is a ChatMessage.
+  if (o.dnd6) {
+    act.applicableEffects = o.effects ? [{ _id: "e" }] : [];
+    act.getApplicableEffects = async () => o.effects ? [effect] : [];
+  }
+  act.use = async (usage = {}, dialog = {}, message = {}) => {
     const seen = [...targets];
     const clone = { ...act };                       // dnd5e hands the hook a working clone
-    if (Hooks.call("dnd5e.preUseActivity", clone, { ...usage }, {}, {}) === false) { log.push(["use-stopped", id]); return; }
+    // dnd5e 6 snapshots the targets for the card (system.targets) before the hook, and
+    // the message configuration handed to use() is merged over that snapshot.
+    const messageConfig = foundry.utils.mergeObject({ data: { system: { targets: seen } } }, structuredClone(message));
+    if (Hooks.call("dnd5e.preUseActivity", clone, { ...usage }, {}, messageConfig) === false) { log.push(["use-stopped", id]); return; }
     log.push(["use", id, seen.join(",")]);
-    return { message: { system: { concentration: "conc1" } }, templates: [] };
+    window.cardTargets = messageConfig.data.system.targets;
+    const card = { id: "msg-" + id, system: { concentration: "conc1" } };
+    return { message: o.dnd6 ? new ChatMessage(card) : card, templates: [] };
   };
   return act;
 };

@@ -1,5 +1,5 @@
 import { MODULE_ID } from "./const.mjs";
-import { applyToTargets } from "./effects.mjs";
+import { applyToTargets, usageLevel } from "./effects.mjs";
 import { entryConfig, entryKey } from "./config.mjs";
 import { cleanTargetRule, editTargetRule } from "./targeting-config.mjs";
 import { isRider } from "./actions.mjs";
@@ -513,20 +513,26 @@ export async function afterUse(activity, plan, results) {
 /**
  * The usage card was created before the template existed, so its "Targeted" list -
  * the one dnd5e's save and damage application reads (TargetedApplicationMixin) - is
- * empty. Re-snapshot it now that the area has filled the targets.
+ * empty. Re-snapshot it now that the area has filled the targets. dnd5e 6 keeps that
+ * list in system.targets (TargetsField); 5.x kept it in the dnd5e.targets flag.
  */
 async function refreshCardTargets(message) {
+  if (!message?.isOwner) return;
+  const TargetsField = globalThis.dnd5e?.dataModels?.chatMessage?.fields?.TargetsField;
   const describe = globalThis.dnd5e?.utils?.getTargetDescriptors;
-  if (!message?.isOwner || typeof describe !== "function") return;
   try {
-    await message.setFlag("dnd5e", "targets", describe());
+    if (typeof TargetsField?.getDescriptors === "function") {
+      await message.update({ "system.targets": TargetsField.getDescriptors() });
+    } else if (typeof describe === "function") {
+      await message.setFlag("dnd5e", "targets", describe());
+    }
   } catch (err) {
     console.warn(`${MODULE_ID} | could not update the usage card's targets`, err);
   }
 }
 
 function reportOvercount(activity, plan, results) {
-  const level = results.message?.system?.spellLevel;
+  const level = usageLevel(results.message);
   if (!level || plan.maxCount === plan.count) return;
   const allowed = countAtLevel(activity, level) ?? plan.count;
   if (plan.chosen.length <= allowed) return;
@@ -538,8 +544,16 @@ function reportOvercount(activity, plan, results) {
 /**
  * Whether any grid space of the token lies inside a placed template - the same test
  * Foundry's own grid highlight uses, so what lights up is what gets targeted.
+ *
+ * dnd5e 6 (Foundry v14, where MeasuredTemplate was merged into Region) places a
+ * Region instead, and still hands it over as results.templates. Its polygon tree is
+ * in scene coordinates already, and like a template's shape it ignores elevation.
  */
 function insideTemplate(token, doc) {
+  if (doc?.documentName === "Region") {
+    const tree = doc.polygonTree;
+    return typeof tree?.testPoint === "function" && spaceCenters(token).some(p => tree.testPoint(p));
+  }
   const shape = templateShape(doc);
   if (!shape) return false;
   return spaceCenters(token).some(p => shape.contains(p.x - doc.x, p.y - doc.y));
@@ -1264,7 +1278,9 @@ async function aimAndUse(activity, usageConfig, dialogConfig, messageConfig) {
     if (plan === false) return;
     const message = foundry.utils.deepClone(messageConfig ?? {});
     // Snapshotted before the targets were settled; dropped so use() takes a fresh one.
+    // dnd5e 6 snapshots them into system.targets, 5.x into the dnd5e.targets flag.
     delete message.data?.flags?.dnd5e?.targets;
+    delete message.data?.system?.targets;
     const results = await useAimed(activity, usageConfig, dialogConfig, message);
     await afterUse(activity, plan, results);
   } catch (err) {
