@@ -31,7 +31,7 @@ body:
     attributes:
       label: Versions
       description: This module, Foundry, and the dnd5e system.
-      placeholder: "HUD 1.2.2 · Foundry 13.351 · dnd5e 5.3.3"
+      placeholder: "HUD 1.19.0 · Foundry 14.371 · dnd5e 6.1.2"
     validations:
       required: true
 

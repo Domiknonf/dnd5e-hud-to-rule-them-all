@@ -218,8 +218,10 @@ export function addDamage(config) {
   if (activity.type !== "attack" || !config.rolls.length) return;
   if (activity.getActionType?.(config.attackMode) !== "mwak") return;
   // A table whose own effect already adds necrotic damage to melee weapon attacks
-  // (system.bonuses.mwak.damage) keeps that, and gets no second die from here.
-  const bonus = String(foundry.utils.getProperty(actor, "system.bonuses.mwak.damage") ?? "");
+  // (system.bonuses.mwak.damage; system.rolls.damage.mwak.bonus since dnd5e 6) keeps
+  // that, and gets no second die from here.
+  const bonus = ["system.bonuses.mwak.damage", "system.rolls.damage.mwak.bonus"]
+    .map(path => String(foundry.utils.getProperty(actor, path) ?? "")).join(" ");
   if (/necrotic/i.test(bonus)) return;
   config.rolls.push({
     parts: [EXTRA.formula],

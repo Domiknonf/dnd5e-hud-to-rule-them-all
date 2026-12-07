@@ -5,7 +5,7 @@ can actually use, grouped by action type — and, for the creatures your players
 track the action / bonus action / reaction economy. Styled as a Baldur's Gate 3-like
 hotbar across the bottom of the screen.
 
-**Foundry v13** · **dnd5e 5.x** · MIT · `1.4.0`
+**Foundry v13–v14** · **dnd5e 5.x–6.x** · MIT · `1.19.0`
 
 <!-- HERO SHOT - drop the file in and delete the comment markers around the line below.
      Wanted: a player character's bar mid-combat, at the default scale. The whole frame:
@@ -188,9 +188,12 @@ Also most of the other ones just simply don't suit my parties needs, so I'm maki
 
 | | Version |
 | --- | --- |
-| Foundry VTT | 13 (verified 13.351) |
-| dnd5e system | 5.0.0+ (verified 5.3.3) |
+| Foundry VTT | 13–14 (verified 14.371) |
+| dnd5e system | 5.0.0+ (verified 6.1.2) |
 | Dependencies | none |
+
+On Foundry 14, dnd5e 6 places an area (Fireball, a breath weapon) as a region instead of
+a measured template; the area targeting below reads either.
 
 Plays nicely alongside Midi QoL, DAE and Times Up. Can run in parallel with other combat
 HUDs while you evaluate it.
