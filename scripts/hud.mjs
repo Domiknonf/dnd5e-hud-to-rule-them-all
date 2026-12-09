@@ -372,6 +372,32 @@ function tabsFor(buckets, category) {
   return tabs;
 }
 
+/**
+ * One restricting effect, said in a line: its own note first (what the effect does
+ * beyond the economy - "speed halved"), then what the bar reads out of it. Item
+ * identifiers are named as the creature's own items are, so it says "No Multiattack"
+ * even where the statblock calls it something the identifier only approximates.
+ */
+function restrictionText(restriction, actor) {
+  const pool = (key) => game.i18n.localize(`${MODULE_ID}.pool.${key}`);
+  const itemName = (id) => actor?.items?.find(i => i.identifier === id)?.name ?? id;
+  const parts = [];
+  if (restriction.note) parts.push(restriction.note);
+  for (const key of restriction.blocked) {
+    parts.push(game.i18n.format(`${MODULE_ID}.notice.no`, { what: pool(key) }));
+  }
+  for (const id of restriction.items) {
+    parts.push(game.i18n.format(`${MODULE_ID}.notice.no`, { what: itemName(id) }));
+  }
+  if (restriction.exclusive.length > 1) {
+    const or = ` ${game.i18n.localize(`${MODULE_ID}.notice.or`)} `;
+    parts.push(game.i18n.format(`${MODULE_ID}.notice.either`, {
+      pools: restriction.exclusive.map(pool).join(or)
+    }));
+  }
+  return parts.join(" · ");
+}
+
 export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static DEFAULT_OPTIONS = {
@@ -1002,10 +1028,11 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
     // creature itself and NOT through econCombatant: a monster the GM runs is never
     // counted, and an automation saying "no Multiattack, no reactions" is exactly the
     // reminder the GM's bar should still carry. Name of the effect per item / pool.
+    const restrictions = effectRestrictions(actor);
     const barredItems = new Map();
     const barredPools = new Map();
     const eitherPools = new Map();
-    for (const restriction of effectRestrictions(actor)) {
+    for (const restriction of restrictions) {
       for (const id of restriction.items) if (!barredItems.has(id)) barredItems.set(id, restriction.name);
       for (const pool of restriction.blocked) if (!barredPools.has(pool)) barredPools.set(pool, restriction.name);
       for (const pool of restriction.exclusive) if (!eitherPools.has(pool)) eitherPools.set(pool, restriction.name);
@@ -1323,7 +1350,14 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
       editable: this.#editable,
       canEndTurn,
       turnOf,
-      revert
+      revert,
+      // The same restrictions in words, one strip per effect on the bar's top edge:
+      // what the GM has to keep in mind for this creature, before any slot is hovered.
+      effectNotices: restrictions.map(r => ({
+        name: r.name,
+        img: r.img,
+        text: restrictionText(r, actor)
+      }))
     };
   }
 
