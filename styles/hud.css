@@ -264,6 +264,57 @@
      handle below. */
   #hud-to-rule-them-all.collapsed .hudtra-collapse { visibility: hidden; }
 
+  /* ---- effect notices, on the frame's top edge (see hud.hbs) ----
+     Grow upwards from the bar, left-aligned, clear of the collapse tab on the right.
+     Absolutely placed, so a notice coming or going never moves a slot. */
+  #hud-to-rule-them-all .hudtra-notices {
+    position: absolute;
+    bottom: 100%;
+    left: 1.2em;
+    max-width: calc(100% - 6em);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25em;
+    margin-bottom: 0.35em;
+    pointer-events: none;
+  }
+  #hud-to-rule-them-all .hudtra-notice {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    max-width: 100%;
+    padding: 0.4em 0.85em 0.4em 0.45em;
+    border: 1px solid var(--hudtra-line);
+    border-left: 3px solid var(--hudtra-danger);
+    border-radius: 0.55em;
+    background: var(--hudtra-bg);
+    box-shadow: 0 0.3em 1em rgb(0 0 0 / 0.45);
+    font-size: 1.05em;
+    color: var(--hudtra-text-2);
+    pointer-events: all;
+  }
+  #hud-to-rule-them-all .hudtra-notice img {
+    flex: none;
+    width: 1.6em;
+    height: 1.6em;
+    border: none;
+    border-radius: 0.3em;
+    object-fit: cover;
+  }
+  #hud-to-rule-them-all .hudtra-notice > i { flex: none; color: var(--hudtra-danger); }
+  #hud-to-rule-them-all .hudtra-notice b {
+    flex: none;
+    font-weight: 600;
+    color: var(--hudtra-danger-ink);
+  }
+  #hud-to-rule-them-all .hudtra-notice span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #hud-to-rule-them-all.collapsed .hudtra-notices { visibility: hidden; }
+
   /* ---- re-open handle for the collapsed bar (see hud.hbs) ----
      Sibling of .hudtra-frame, positioned against .hudtra-root, so the frame's
      collapse transform doesn't move it - and, just as importantly, doesn't make it

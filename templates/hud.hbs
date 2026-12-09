@@ -56,6 +56,22 @@
     <i class="fa-solid fa-chevron-down"></i>
   </button>
 
+  {{!-- What an effect takes away from this creature, in words (economy.effectRestrictions,
+       hud.mjs restrictionText): one strip per effect, peeking above the bar's top edge
+       on the left like the collapse tab does on the right - so it moves nothing on the
+       bar, and the GM reads it before touching a single slot. --}}
+  {{#if effectNotices.length}}
+  <div class="hudtra-notices">
+    {{#each effectNotices}}
+    <div class="hudtra-notice" data-tooltip-text="{{name}}: {{text}}">
+      {{#if img}}<img src="{{img}}" alt="">{{else}}<i class="fa-solid fa-triangle-exclamation"></i>{{/if}}
+      <b>{{name}}</b>
+      <span>{{text}}</span>
+    </div>
+    {{/each}}
+  </div>
+  {{/if}}
+
   <div class="hudtra-main">
 
   {{!-- WHO: the token, armour class, hit points. No name: the token says who this

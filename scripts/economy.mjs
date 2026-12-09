@@ -140,7 +140,8 @@ function matchedEffectRules(actor, table) {
  *   flags["dnd5e-hud-to-rule-them-all"].restrictions = {
  *     blocked:   ["reaction"],         // pools it cannot use at all
  *     exclusive: ["action", "bonus"],  // pools that share ONE budget: either, not both
- *     items:     ["multiattack"]       // items it cannot use, by dnd5e identifier
+ *     items:     ["multiattack"],      // items it cannot use, by dnd5e identifier
+ *     note:      "Speed halved"        // anything else the bar should say, plain text
  *   }
  *
  * Every key is optional. Pools are RESOURCES keys; anything else is dropped rather
@@ -160,11 +161,13 @@ export function effectRestrictions(actor) {
     if (!data || typeof data !== "object") continue;
     const entry = {
       name: effect.name ?? "",
+      img: effect.img ?? null,
       blocked: pools(data.blocked),
       exclusive: pools(data.exclusive),
-      items: names(data.items)
+      items: names(data.items),
+      note: typeof data.note === "string" ? data.note.trim() : ""
     };
-    if (entry.blocked.length || entry.exclusive.length > 1 || entry.items.length) out.push(entry);
+    if (entry.blocked.length || entry.exclusive.length > 1 || entry.items.length || entry.note) out.push(entry);
   }
   return out;
 }

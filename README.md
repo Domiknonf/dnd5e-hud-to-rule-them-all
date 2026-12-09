@@ -5,7 +5,7 @@ can actually use, grouped by action type — and, for the creatures your players
 track the action / bonus action / reaction economy. Styled as a Baldur's Gate 3-like
 hotbar across the bottom of the screen.
 
-**Foundry v13–v14** · **dnd5e 5.x–6.x** · MIT · `1.21.0`
+**Foundry v13–v14** · **dnd5e 5.x–6.x** · MIT · `1.22.0`
 
 <!-- HERO SHOT - drop the file in and delete the comment markers around the line below.
      Wanted: a player character's bar mid-combat, at the default scale. The whole frame:
@@ -654,7 +654,8 @@ flags: {
     restrictions: {
       blocked:   ["reaction"],         // pools it cannot use at all
       exclusive: ["action", "bonus"],  // pools sharing one budget: either, not both
-      items:     ["multiattack"]       // items it cannot use, by dnd5e identifier
+      items:     ["multiattack"],      // items it cannot use, by dnd5e identifier
+      note:      "Speed halved"        // anything else the bar should say, plain text
     }
   }
 }
@@ -664,6 +665,12 @@ Every key is optional. Pools are `action`, `bonus`, `reaction` and `legendary`; 
 identifier is dnd5e's (the explicit one, or the item's name in lower case with dashes).
 It lasts exactly as long as the effect applies: disable or delete the effect and the
 restriction is gone.
+
+**Every creature** with such an effect gets a notice on the bar's top edge: the effect's
+name, its `note`, and what it takes away in words — *Shock Susceptibility: Until the end
+of its next turn: speed halved, −2 to AC and Dexterity saving throws · No Reaction · No
+Multiattack · Action or Bonus Action, not both*. It is there before any slot is hovered,
+so the GM reads it the moment the creature's bar comes up.
 
 - **On a counted creature** it works like Slow: a blocked pool is hatched and named on its
   tile, a coupled pair closes the moment one of them is spent, and the enforcement setting
