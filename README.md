@@ -599,12 +599,13 @@ creature is summoned. Without them the slot was spent and nothing appeared.
 
 ### Map markers
 
-Double-click (or double-tap) an empty spot of the scene on the Token layer: a small
+Double right-click (or double-tap on touch) an empty spot of the scene on the Token layer: a small
 radial menu opens with a **pin** for ordinary places, a **skull**, a **question mark**, a
 **treasure chest** and a **sword**. Pick one and the marker appears for everybody at once; the menu then turns
 into an optional name field (Enter saves, clicking away keeps what was typed).
-Double-click a marker to swap its icon, rename it, or remove it with the trash button
-in the middle.
+Double right-click a marker to swap its icon, rename it, or remove it with the trash button
+in the middle. A right-drag still pans the map as usual, and while an activity is being
+aimed the right button is left to Foundry entirely.
 
 - Markers never shrink below about 32 px on screen, however far the map is zoomed out.
 - **Show all markers:** hold **M** (rebindable under *Configure Controls*), or switch on
