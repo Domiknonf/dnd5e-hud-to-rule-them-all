@@ -4,10 +4,10 @@ import { requestFromGM } from "./socket.mjs";
 /**
  * Map markers.
  *
- * Double-click / double-tap an empty spot of the scene (Token layer) to open a small
- * radial menu, pick an icon, and the marker appears for everyone at once. Right after
- * placing it the menu turns into an optional name field. Double-clicking a marker opens
- * the same menu to change its icon, rename it or remove it.
+ * Double right-click (double-tap on touch) an empty spot of the scene (Token layer) to
+ * open a small radial menu, pick an icon, and the marker appears for everyone at once.
+ * Right after placing it the menu turns into an optional name field. Double
+ * right-clicking a marker opens the same menu to change its icon, rename it or remove it.
  *
  * Markers live in a scene flag (flags.<module>.mapMarkers.<id>). Players cannot update
  * scenes themselves, so their changes go to the active GM over the module socket
@@ -521,21 +521,50 @@ Hooks.on("updateScene", (scene, changes) => {
 
 let boundView = null;
 let lastTap = null;
+/** The right mouse button's press now held down, to tell a click from a pan. */
+let rightPress = null;
 
 function bindInput() {
   const view = canvas.app?.view;
   if (!view || view === boundView) return;
   boundView = view;
   view.addEventListener("pointerdown", onPointerDown);
+  view.addEventListener("pointerup", onPointerUp);
 }
 
+/**
+ * Mouse: a double right-click. Counted on release, and only for a press that neither
+ * moved nor was held: the right button is also Foundry's, which pans the map with it,
+ * and a pan must never count as a click. Touch and pen have no right button and keep
+ * the double tap, counted on the press as before.
+ */
 function onPointerDown(event) {
-  if (event.pointerType === "mouse" && event.button !== 0) return;
-  const now = performance.now();
+  if (event.pointerType === "mouse") {
+    if (event.button === 2) rightPress = { time: performance.now(), x: event.clientX, y: event.clientY };
+    return;
+  }
+  countTap(event, performance.now());
+}
+
+function onPointerUp(event) {
+  if (event.pointerType !== "mouse" || event.button !== 2) return;
+  const press = rightPress;
+  rightPress = null;
+  if (!press) return;
+  const moved = Math.hypot(event.clientX - press.x, event.clientY - press.y) > DOUBLE_TAP_PX;
+  if (moved || performance.now() - press.time > DOUBLE_TAP_MS) {
+    lastTap = null; // a pan or a held press breaks a double click as well
+    return;
+  }
+  countTap(event, press.time);
+}
+
+/** One click or tap at the event's spot, pressed at `time`; the second in a row opens the menu. */
+function countTap(event, time) {
   const prev = lastTap;
-  lastTap = { time: now, x: event.clientX, y: event.clientY };
-  if (!prev) return;
-  if (now - prev.time > DOUBLE_TAP_MS) return;
+  lastTap = { time, x: event.clientX, y: event.clientY, pointerType: event.pointerType };
+  if (!prev || prev.pointerType !== event.pointerType) return;
+  if (time - prev.time > DOUBLE_TAP_MS) return;
   if (Math.hypot(event.clientX - prev.x, event.clientY - prev.y) > DOUBLE_TAP_PX) return;
   lastTap = null;
   onDoubleTap(event);
@@ -561,6 +590,8 @@ function tokenAt(point) {
 function onDoubleTap(event) {
   if (!canvas.ready || !canvas.scene || menu || !setting("mapMarkers")) return;
   if (canvas.activeLayer !== canvas.tokens) return;
+  // While aiming an activity the right button stays Foundry's (panning, targeting).
+  if (document.body.classList.contains("hudtra-aiming")) return;
   const point = toCanvas(event);
 
   const marker = markerAt(point);
@@ -642,6 +673,9 @@ function openMenu(event, { point = null, marker = null }) {
   form.append(input, save);
 
   root.append(pie, form);
+  // The menu opens on a right-button release; on Windows the browser's own context
+  // menu follows that release, over whatever is under the cursor - now this menu.
+  root.addEventListener("contextmenu", (ev) => ev.preventDefault());
   document.body.append(root);
 
   // Keep the whole menu on screen.
