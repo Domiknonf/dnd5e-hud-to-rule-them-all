@@ -5,7 +5,10 @@ export const SOCKET = `module.${MODULE_ID}`;
 
 export const FLAGS = {
   ECONOMY: "economy",     // stored on the Combatant document
-  ACTOR_CONFIG: "config"  // per-actor overrides, stored on the Actor
+  ACTOR_CONFIG: "config", // per-actor overrides, stored on the Actor
+  // Written by OTHER modules, on an ActiveEffect: what the effect takes away while it
+  // lasts. The HUD only ever reads it - see economy.effectRestrictions.
+  RESTRICTIONS: "restrictions"
 };
 
 /**

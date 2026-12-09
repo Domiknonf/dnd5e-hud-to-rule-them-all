@@ -6,7 +6,7 @@ import {
 import {
   getEconomy, resetTurn, remainingOf, getAttacksPerAction, combatantFor, spend,
   refund, poolMax, blockedPools, blockingConditions, coupledOutPools, coupledPools,
-  isTracked
+  isTracked, effectRestrictions
 } from "./economy.mjs";
 import { collectActions } from "./actions.mjs";
 import { spellSlots } from "./spells.mjs";
@@ -998,6 +998,18 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
     const blockedHint = conditions.length
       ? game.i18n.format(`${MODULE_ID}.blockedBy`, { conditions: conditions.join(", ") })
       : "";
+    // What effects declare they take away (economy.effectRestrictions), read for the
+    // creature itself and NOT through econCombatant: a monster the GM runs is never
+    // counted, and an automation saying "no Multiattack, no reactions" is exactly the
+    // reminder the GM's bar should still carry. Name of the effect per item / pool.
+    const barredItems = new Map();
+    const barredPools = new Map();
+    const eitherPools = new Map();
+    for (const restriction of effectRestrictions(actor)) {
+      for (const id of restriction.items) if (!barredItems.has(id)) barredItems.set(id, restriction.name);
+      for (const pool of restriction.blocked) if (!barredPools.has(pool)) barredPools.set(pool, restriction.name);
+      for (const pool of restriction.exclusive) if (!eitherPools.has(pool)) eitherPools.set(pool, restriction.name);
+    }
 
     const pools = !showEconomy ? [] : POOL_ORDER
       .filter(key => key !== "other")
@@ -1121,6 +1133,20 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
             enriched.unavailable = entry.itemType === "spell" && !entry.atWill
               && castable !== null && Number(entry.level ?? 0) > 0
               && Number(entry.level ?? 0) > castable;
+            // Taken away by an effect. The item itself, on any creature; a whole pool
+            // only where nothing is counted - on a tracked creature the pool tile and
+            // the greyed group already say it, with the effect's name. Greyed, not
+            // refused: on a monster the GM still has the last word.
+            const barredBy = barredItems.get(entry.identifier)
+              ?? (tracked ? null : barredPools.get(key)) ?? null;
+            if (barredBy) {
+              enriched.unavailable = true;
+              enriched.barredBy = barredBy;
+            } else if (!tracked && eitherPools.has(key)) {
+              // Nothing books the action on a GM-run creature, so "either, not both"
+              // cannot grey anything out. It can still be said on the card.
+              enriched.eitherBy = eitherPools.get(key);
+            }
             // A priced material component: coins on the slot when casting spends the
             // gold, a gem when the money only has to be there. A purse
             // too light for it greys the spell exactly like a missing slot does,

@@ -8,8 +8,8 @@ import { MODULE_ID } from "./const.mjs";
  *   school, or the kind of item) and the pool as a chip in its colour and shape;
  * - the numbers you act on, one box each, the value big and what it is under it:
  *   to hit or the save, every damage part, range, target, uses;
- * - what is left of the turn for it (the attacks the action still owes) and what
- *   it costs in coin;
+ * - what is left of the turn for it (the attacks the action still owes), what
+ *   it costs in coin, and what an effect has taken away;
  * - how the slot itself is used: the attack mode it is set to, and the clicks.
  *
  * Its own module, with nothing but globals read at call time, so the visual test
@@ -91,6 +91,18 @@ export function hoverCardHtml(entry, poolLabel) {
       + `<span><b>${w.materials}</b> ${esc(gold.hint)}</span></div>`
     : "";
 
+  // Taken away by an effect (economy.effectRestrictions), named by the effect: barred
+  // outright, or - on a creature nothing is counted for - only "either this or that".
+  const barredHtml = entry.barredBy
+    ? `<div class="hudtra-tt-barred"><i class="fa-solid fa-ban"></i><span>`
+      + esc(game.i18n.format(`${MODULE_ID}.tooltip.barredBy`, { effect: entry.barredBy }))
+      + `</span></div>`
+    : entry.eitherBy
+      ? `<div class="hudtra-tt-barred either"><i class="fa-solid fa-code-branch"></i><span>`
+        + esc(game.i18n.format(`${MODULE_ID}.tooltip.eitherBy`, { effect: entry.eitherBy }))
+        + `</span></div>`
+      : "";
+
   // The attack mode the slot is set to, by name, beside every mode it has as the
   // badge shows it - so "2H" is learned here once. The badge's own tooltip keeps the
   // full legend.
@@ -111,7 +123,7 @@ export function hoverCardHtml(entry, poolLabel) {
     + (subtitle ? `<span class="hudtra-tt-sub">${subtitle}</span>` : "")
     + `</div>${chip}</header>`
     + (stats.length ? `<div class="hudtra-tt-stats">${stats.join("")}</div>` : "")
-    + attacksHtml + goldHtml + modeHtml
+    + attacksHtml + goldHtml + barredHtml + modeHtml
     + (hints ? `<p class="hudtra-tt-hint">${hints}</p>` : "")
     + `</div>`;
 }

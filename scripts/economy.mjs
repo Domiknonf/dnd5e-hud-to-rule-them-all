@@ -132,6 +132,51 @@ function matchedEffectRules(actor, table) {
   return table.filter(rule => names.some(name => rule.match.test(name)));
 }
 
+/**
+ * What an effect takes away, said in so many words by whoever made it - so a monster
+ * automation (the companion module dnd5e-table-automations, a macro, a DAE effect) does
+ * not have to pick a name that one of the pattern tables above happens to recognise:
+ *
+ *   flags["dnd5e-hud-to-rule-them-all"].restrictions = {
+ *     blocked:   ["reaction"],         // pools it cannot use at all
+ *     exclusive: ["action", "bonus"],  // pools that share ONE budget: either, not both
+ *     items:     ["multiattack"]       // items it cannot use, by dnd5e identifier
+ *   }
+ *
+ * Every key is optional. Pools are RESOURCES keys; anything else is dropped rather
+ * than trusted, because this is data another module wrote. Only effects that apply
+ * right now count, so a disabled or suppressed one restricts nothing - and the
+ * restriction ends the moment its effect does, which is the whole point of carrying
+ * it on the effect.
+ *
+ * One entry per effect, with the effect's name, so the bar can say what did it.
+ */
+export function effectRestrictions(actor) {
+  const pools = (list) => Array.isArray(list) ? list.filter(p => p in RESOURCES) : [];
+  const names = (list) => Array.isArray(list) ? list.filter(i => typeof i === "string" && i) : [];
+  const out = [];
+  for (const effect of activeEffects(actor)) {
+    const data = effect?.flags?.[MODULE_ID]?.[FLAGS.RESTRICTIONS];
+    if (!data || typeof data !== "object") continue;
+    const entry = {
+      name: effect.name ?? "",
+      blocked: pools(data.blocked),
+      exclusive: pools(data.exclusive),
+      items: names(data.items)
+    };
+    if (entry.blocked.length || entry.exclusive.length > 1 || entry.items.length) out.push(entry);
+  }
+  return out;
+}
+
+/** The couplings in force: the named effects (Slow) and the declared ones together. */
+function exclusiveRules(actor) {
+  const declared = effectRestrictions(actor)
+    .filter(r => r.exclusive.length > 1)
+    .map(r => ({ pools: r.exclusive }));
+  return [...matchedEffectRules(actor, EFFECT_EXCLUSIVE_POOLS), ...declared];
+}
+
 /** Maximum pool sizes for a combatant. Actor flag overrides world settings. */
 export function getMaxima(combatant) {
   const actor = combatant?.actor;
@@ -177,6 +222,10 @@ export function blockedPools(combatant) {
   for (const rule of matchedEffectRules(actor, EFFECT_BLOCKED_POOLS)) {
     for (const pool of rule.pools) blocked.add(pool);
   }
+  // ...and so does an effect that says so itself (Shock Susceptibility: no reactions).
+  for (const restriction of effectRestrictions(actor)) {
+    for (const pool of restriction.blocked) blocked.add(pool);
+  }
   return blocked;
 }
 
@@ -191,7 +240,10 @@ export function blockingConditions(combatant) {
   const effects = activeEffects(actor)
     .filter(e => EFFECT_BLOCKED_POOLS.some(r => r.match.test(normaliseName(e?.name))))
     .map(e => e?.name);
-  return [...conditions, ...effects];
+  const declared = effectRestrictions(actor)
+    .filter(r => r.blocked.length)
+    .map(r => r.name);
+  return [...new Set([...conditions, ...effects, ...declared])];
 }
 
 /**
@@ -205,7 +257,7 @@ export function blockingConditions(combatant) {
  */
 export function coupledPools(combatant) {
   const pools = new Set();
-  for (const rule of matchedEffectRules(combatant?.actor, EFFECT_EXCLUSIVE_POOLS)) {
+  for (const rule of exclusiveRules(combatant?.actor)) {
     for (const pool of rule.pools) pools.add(pool);
   }
   return pools;
@@ -222,7 +274,7 @@ export function coupledPools(combatant) {
  */
 export function coupledOutPools(combatant, econ = null) {
   const out = new Set();
-  const rules = matchedEffectRules(combatant?.actor, EFFECT_EXCLUSIVE_POOLS);
+  const rules = exclusiveRules(combatant?.actor);
   if (!rules.length) return out;
   const used = (econ ?? getEconomy(combatant)).used ?? {};
   for (const rule of rules) {
@@ -579,6 +631,8 @@ export function diagnose(actor = null) {
     effectsAsMatched: effectNames(subject),
     matchedPoolBonus: rules(EFFECT_POOL_BONUS),
     matchedExclusive: rules(EFFECT_EXCLUSIVE_POOLS),
+    // What effects declare about themselves (another module's automation), as read.
+    declaredRestrictions: effectRestrictions(subject),
 
     maxima: probe ? getMaxima(probe) : null,
     blockedByCondition: probe ? [...blockedPools(probe)] : [],
