@@ -5,7 +5,7 @@ can actually use, grouped by action type — and, for the creatures your players
 track the action / bonus action / reaction economy. Styled as a Baldur's Gate 3-like
 hotbar across the bottom of the screen.
 
-**Foundry v13–v14** · **dnd5e 5.x–6.x** · MIT · `1.19.0`
+**Foundry v13–v14** · **dnd5e 5.x–6.x** · MIT · `1.20.0`
 
 <!-- HERO SHOT - drop the file in and delete the comment markers around the line below.
      Wanted: a player character's bar mid-combat, at the default scale. The whole frame:
@@ -320,6 +320,10 @@ translated or renamed content needs the dialog.
 - **Stunned, Paralyzed, Unconscious, Petrified, Incapacitated** bar the economy
   outright; the tiles stay visible, hatched, with the condition's name on them, so it
   reads as the condition rather than as a broken bar.
+- **Effects that say what they take away.** An effect from another module can declare
+  that it bars a pool, couples two pools (either, not both) or takes away an item such
+  as Multiattack — see [Effects that restrict](#effects-that-restrict). Barred items are
+  greyed on every bar, a monster's included, and the hover card names the effect.
 - **Rider activities** — dnd5e's riders, such as the helper activities Chris's
   Premades uses for Spike Growth's damage or Moonbeam's save — are never on the bar
   and never book anything. Once a spell unlocks one for real (Moonbeam: Move, Animate
@@ -637,6 +641,40 @@ api.openConfig(actor);                // the gear dialog
 
 `diagnose()` leads with `tracked`. If that is `false`, nothing below it is meant to
 have a value — the creature has no player owner and is not being counted.
+`declaredRestrictions` lists what the creature's effects declare (see below).
+
+### Effects that restrict
+
+An active effect can tell the bar what it takes away, instead of relying on a name the
+module happens to recognise (Slow, Haste). Put this on the effect:
+
+```js
+flags: {
+  "dnd5e-hud-to-rule-them-all": {
+    restrictions: {
+      blocked:   ["reaction"],         // pools it cannot use at all
+      exclusive: ["action", "bonus"],  // pools sharing one budget: either, not both
+      items:     ["multiattack"]       // items it cannot use, by dnd5e identifier
+    }
+  }
+}
+```
+
+Every key is optional. Pools are `action`, `bonus`, `reaction` and `legendary`; an item
+identifier is dnd5e's (the explicit one, or the item's name in lower case with dashes).
+It lasts exactly as long as the effect applies: disable or delete the effect and the
+restriction is gone.
+
+- **On a counted creature** it works like Slow: a blocked pool is hatched and named on its
+  tile, a coupled pair closes the moment one of them is spent, and the enforcement setting
+  applies.
+- **On a GM-run creature** nothing is counted, so nothing is enforced — but slots from a
+  blocked pool and barred items are greyed, with *Not while … lasts* on the hover card,
+  and slots in a coupled pool say *an action or a bonus action this turn, not both*.
+
+The companion module
+[dnd5e-table-automations](https://github.com/Domiknonf/dnd5e-table-automations) writes
+these flags — the Froghemoth's Shock Susceptibility, for one.
 
 ## Development
 

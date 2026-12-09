@@ -1080,9 +1080,10 @@
   #hud-to-rule-them-all .hudtra-grid .hudtra-slot.spent {
     filter: grayscale(0.8) brightness(0.55);
   }
-  /* No slot left that could pay for this spell. Greyed rather than hidden: what you
-     cannot cast this round you can still read, and it comes back by itself after a
-     rest. */
+  /* No slot left that could pay for this spell, or an effect has taken it away
+     (Shock Susceptibility: no Multiattack). Greyed rather than hidden, and still
+     clickable: what you cannot use right now you can still read, and it comes back by
+     itself after a rest or when the effect ends. */
   #hud-to-rule-them-all .hudtra-slot.unavailable {
     filter: grayscale(0.85) brightness(0.5);
   }
@@ -1743,6 +1744,24 @@
   :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-gold.spends i { color: var(--hudtra-coin); }
   :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-gold.short { color: var(--hudtra-danger-ink); }
   :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-gold.short i { color: var(--hudtra-danger); }
+
+  /* What an effect has taken away (economy.effectRestrictions): the same box as the
+     coins, in the danger ink when the slot is barred, plain when it only shares its
+     turn with the other pool. */
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-barred {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6em;
+    margin-top: 0.7em;
+    padding: 0.55em 0.7em;
+    border-radius: 0.65em;
+    background: var(--hudtra-bg);
+    font-size: 0.86em;
+    color: var(--hudtra-danger-ink);
+  }
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-barred i { color: var(--hudtra-danger); }
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-barred.either { color: var(--hudtra-text-2); }
+  :is(#tooltip, .locked-tooltip).hudtra-tooltip .hudtra-tt-barred.either i { color: var(--hudtra-text-dim); }
 
   /* The attack mode the slot is set to, by name, and every mode as the slot's badge
      writes it, the current one lit. */

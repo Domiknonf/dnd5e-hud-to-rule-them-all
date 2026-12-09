@@ -166,6 +166,8 @@
   "dnd5e-hud-to-rule-them-all.materials.short": "{name} needs components worth {cost} — only {have} in the purse.",
   "dnd5e-hud-to-rule-them-all.materials.paid": "{name}: {cost} paid for the material components.",
   "dnd5e-hud-to-rule-them-all.tooltip.materials": "Components",
+  "dnd5e-hud-to-rule-them-all.tooltip.barredBy": "Not while {effect} lasts",
+  "dnd5e-hud-to-rule-them-all.tooltip.eitherBy": "{effect}: an action or a bonus action this turn, not both",
   "dnd5e-hud-to-rule-them-all.materials.spends": "{cost}, paid when cast — purse {purse}",
   "dnd5e-hud-to-rule-them-all.materials.needs": "{cost} in the purse, kept — purse {purse}",
   "dnd5e-hud-to-rule-them-all.materials.purse": "Purse: {purse}. Spells with a priced material component are paid from it.",

@@ -683,6 +683,9 @@ export function collectActions(actor) {
       // spear roll its versatile die, a thrown one reaches its throwing range.
       details: single ? detailsFor(single, badge?.value) : null,
       description: plainDescription(item),
+      // dnd5e's identifier (explicit, or the slugified name): what an effect names
+      // when it takes this item away (economy.effectRestrictions, `items`).
+      identifier: item.identifier ?? null,
       key: entry.key,
       // Every config key this one button covers. Carried onto the button so the bar's
       // own drag handling can write a position or a `hidden` without enumerating the
