@@ -599,6 +599,19 @@ function usesFor(activity, item) {
   return { value, max };
 }
 
+/**
+ * Whether dnd5e keeps this activity out of view: Heightened Focus's Flurry of Blows on
+ * a level 6 monk. dnd5e 6 says so in `isHidden`. dnd5e 5.x has no isHidden - the
+ * check sits inside `canUse`, and CPR patches canUse to true for its own activities -
+ * so the level limits are read here directly, the way both versions compute them.
+ */
+function hiddenAtThisLevel(activity) {
+  if (activity?.isHidden === true) return true;
+  const range = activity?.visibility?.level;
+  if (!range) return false;
+  const level = Number(activity.relevantLevel ?? 0);
+  return (range.min ?? -Infinity) > level || (range.max ?? Infinity) < level;
+}
 
 /* ------------------------------------------------------------------ */
 /*  The single enumeration                                             */
@@ -708,7 +721,7 @@ export function enumerateEntries(actor) {
     // level: Heightened Focus's versions of Flurry and Patient Defense carry a level
     // minimum and stay hidden until then, exactly as they do in dnd5e's own picker.
     if (splitsByActivity(item, ruleFor(rules, item))) {
-      const visible = activities.filter(a => a.isHidden !== true);
+      const visible = activities.filter(a => !hiddenAtThisLevel(a));
       let any = false;
       for (const activity of visible) {
         const pool = poolOf(activity, ruleFor(rules, item, activity));
