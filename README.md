@@ -5,7 +5,7 @@ can actually use, grouped by action type — and, for the creatures your players
 track the action / bonus action / reaction economy. Styled as a Baldur's Gate 3-like
 hotbar across the bottom of the screen.
 
-**Foundry v13–v14** · **dnd5e 5.x–6.x** · MIT · `1.24.1`
+**Foundry v13–v14** · **dnd5e 5.x–6.x** · MIT · `1.24.2`
 
 <!-- HERO SHOT - drop the file in and delete the comment markers around the line below.
      Wanted: a player character's bar mid-combat, at the default scale. The whole frame:

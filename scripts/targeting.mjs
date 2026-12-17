@@ -119,6 +119,15 @@ export function detectPlan(activity) {
   // Misty Step, Dimension Door's destination, Spiritual Weapon's summon point.
   if (type === "space") return { kind: "none" };
 
+  // Flurry of Blows, Patient Defense, Step of the Wind (the Monk's Focus activities):
+  // range self and "1 creature" in the data, but nothing rolled and nothing put on
+  // anybody - the Unarmed Strikes that follow aim for themselves. A picker here only
+  // asked a question with no meaning (live, 1.24.1). Left as they are, the targets
+  // still point at the creature the strikes go for.
+  if (units === "self" && activity.type === "utility" && !hasEffects(activity) && !activity.roll?.formula) {
+    return { kind: "none" };
+  }
+
   if (type) {
     // No count means "any number" (Beacon of Hope, Create Undead's command), EXCEPT
     // where the activity only reaches as far as you can touch: a potion handed over,

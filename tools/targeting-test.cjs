@@ -408,6 +408,18 @@ const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.str
   });
   check(`[dnd5e 6] GM: dnd5e's tray with the item's own card, else as 5.x did`, gm,
     [["tray", "ally", "Protected", "own"], ["effect", "ally"], ["effect", "ally"]]);
+  // Monk's Focus: Flurry of Blows / Patient Defense / Step of the Wind aim at nobody.
+  const kinds = await p.evaluate(() => {
+    const self1 = { units: "self" }, one = { type: "creature", count: "1" };
+    const plan = (o) => T.detectPlan(mkAct("x", o)).kind;
+    return [
+      plan({ type: "utility", range: self1, affects: one }),
+      plan({ type: "utility", range: self1, affects: one, effects: true }),
+      plan({ type: "save", range: self1, affects: one }),
+      plan({ type: "heal", range: { units: "touch" }, affects: one })
+    ];
+  });
+  check("Flurry of Blows: no picker; a buff, Stunning Strike, a heal still ask", kinds, ["none", "pick", "pick", "pick"]);
   check('no page errors or warnings', errs, []);
   console.log(fails ? `\n${fails} FAILED` : "\nall passed");
   await b.close(); srv.close();
