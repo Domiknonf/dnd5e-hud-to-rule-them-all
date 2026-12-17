@@ -233,6 +233,13 @@ export const SPLIT_ITEM_IDENTIFIERS = new Set(["monks-focus"]);
  * Only the default, like the tables above: the per-entry `oncePerTurn` rule (true or
  * false) overrides it.
  */
+/**
+ * Features that are used ON a hit rather than by themselves. They are shown with the
+ * passives: the companion module (D&D 5e Table Automations) offers them after the
+ * hit, in one question for all of them.
+ */
+export const ON_HIT_IDENTIFIERS = new Set(["stunning-strike", "empowered-strikes", "hand-of-harm"]);
+
 export const ONCE_PER_TURN_IDENTIFIERS = new Set(["stunning-strike", "hand-of-harm"]);
 
 /**

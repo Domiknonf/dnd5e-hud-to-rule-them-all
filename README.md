@@ -5,7 +5,7 @@ can actually use, grouped by action type — and, for the creatures your players
 track the action / bonus action / reaction economy. Styled as a Baldur's Gate 3-like
 hotbar across the bottom of the screen.
 
-**Foundry v13–v14** · **dnd5e 5.x–6.x** · MIT · `1.23.3`
+**Foundry v13–v14** · **dnd5e 5.x–6.x** · MIT · `1.24.0`
 
 <!-- HERO SHOT - drop the file in and delete the comment markers around the line below.
      Wanted: a player character's bar mid-combat, at the default scale. The whole frame:
@@ -134,6 +134,11 @@ Also most of the other ones just simply don't suit my parties needs, so I'm maki
   activity picker; each wears its own icon and its own cost. Heightened Focus versions
   appear from level 10, as in dnd5e. Any other item can be split the same way with the
   per-item `split` rule.
+- **On-hit features are descriptions, not buttons.** Stunning Strike, Empowered Strikes
+  and Hand of Harm sit on the Passive tab: D&D 5e Table Automations asks for them after
+  an Unarmed Strike hits. A config rule that puts one in a pool still wins.
+- **Values, not formulas.** Damage and healing on the hover card read *1d8 + 3*, not
+  *@scale.monk.die + @abilities.wis.mod*.
 - **Once per turn.** Stunning Strike and Hand of Harm grey out with an hourglass once
   used in the turn that is running (any creature's turn, as the rule says), and a
   second use gets the enforcement setting's warning or refusal. Other features take the
