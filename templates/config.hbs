@@ -103,7 +103,7 @@
         <div class="hudtra-zone-tiles">
           {{#each tiles}}
           <div class="hudtra-tile {{#if overridden}}overridden{{/if}}" draggable="true" data-key="{{key}}">
-            <img src="{{img}}" alt="">
+            <img src="{{img}}" {{#if fallbackImg}}data-fallback="{{fallbackImg}}"{{/if}} alt="">
             <span class="hudtra-tile-name">{{name}}</span>
             <span class="hudtra-tile-tools">
               {{#if showAttack}}

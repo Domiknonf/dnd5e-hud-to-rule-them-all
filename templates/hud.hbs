@@ -280,7 +280,7 @@
                   data-tooltip-html="{{tooltipHtml}}">
             {{!-- draggable="false": an <img> is a drag source of its own, and without
                  this the browser drags the bare artwork instead of the slot. --}}
-            {{#if img}}<img src="{{img}}" alt="" draggable="false">{{else}}<i class="{{icon}}"></i>{{/if}}
+            {{#if img}}<img src="{{img}}" {{#if fallbackImg}}data-fallback="{{fallbackImg}}"{{/if}} alt="" draggable="false">{{else}}<i class="{{icon}}"></i>{{/if}}
             {{!-- What this costs, as the shape its pool uses on its tile. In the grid it
                  is the only thing on the slot saying so.
 

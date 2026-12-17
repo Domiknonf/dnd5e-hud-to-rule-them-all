@@ -7,6 +7,7 @@ import {
 import { entryConfig, entryRules, ruleFor, entryKey } from "./config.mjs";
 import { materialCost } from "./materials.mjs";
 import { modeBadge, modeRange } from "./attack-modes.mjs";
+import { artFor } from "./img-fallback.mjs";
 
 /**
  * In dnd5e 4.x+ the unit of "a thing you do" is an Activity, not an Item.
@@ -657,6 +658,9 @@ export function enumerateEntries(actor) {
       // same picture five times over.
       name: split ? splitName(item, first) : item.name,
       img: split ? (first?.img || item.img) : item.img,
+      // What to show if that does not load (img-fallback.mjs): an activity icon is
+      // content's own path and can be missing on this Foundry version.
+      fallbackImg: split ? item.img : null,
       // The item-level key, plus every activity key the item has - not just this
       // group's. A rule set on the item covers activities it grows later, which a
       // pile of per-activity rules never can.
@@ -811,7 +815,8 @@ export function collectActions(actor) {
       name: entry.name,
       // The item's own art: an activity image is a picture of one step inside the
       // thing, not of the thing. Except on a split slot, which IS that one step.
-      img: entry.img,
+      img: artFor(entry.img, entry.fallbackImg),
+      fallbackImg: entry.fallbackImg,
       activityType: single?.type ?? null,
       itemType: item.type,
       // The hover card's subtitle: what kind of thing this is (Martial Melee, Class
@@ -909,7 +914,8 @@ export function collectConfigurable(actor) {
         firstKey: entry.firstKey,
         allKeys: entry.allKeys,
         name: entry.name,
-        img: entry.img,
+        img: artFor(entry.img, entry.fallbackImg),
+        fallbackImg: entry.fallbackImg,
         pool: entry.pool,
         passive: entry.pool === "passive",
         usable: entry.usable,

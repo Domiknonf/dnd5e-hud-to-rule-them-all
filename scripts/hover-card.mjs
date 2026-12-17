@@ -57,7 +57,9 @@ export function hoverCardHtml(entry, poolLabel) {
   const w = cardWords();
   const d = entry.details ?? {};
 
-  const img = entry.img ? `<img src="${esc(entry.img)}" alt="">` : "";
+  const fallback = entry.fallbackImg && entry.fallbackImg !== entry.img
+    ? ` data-fallback="${esc(entry.fallbackImg)}"` : "";
+  const img = entry.img ? `<img src="${esc(entry.img)}"${fallback} alt="">` : "";
   const subtitle = subtitleOf(entry).map(esc).join(" &middot; ");
   // The pool as a chip: its shape and colour, as on the tile and the slot's marker.
   const chip = poolLabel ? `<span class="hudtra-tt-pool"><i></i>${esc(poolLabel)}</span>` : "";
