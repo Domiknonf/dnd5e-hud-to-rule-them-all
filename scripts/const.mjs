@@ -11,7 +11,10 @@ export const FLAGS = {
   RESTRICTIONS: "restrictions",
   // Also written by other modules, on an ActiveEffect: uses it hands out that cost no
   // pool (Flurry of Blows: two Unarmed Strikes). See economy.effectFreeUses.
-  FREE_USES: "freeUses"
+  FREE_USES: "freeUses",
+  // ...and, on an ActiveEffect, what it adds to the pools (Action Surge: one action).
+  // See economy.effectPoolBonus.
+  POOLS: "pools"
 };
 
 /**
@@ -201,7 +204,9 @@ export const OUT_OF_COMBAT_ACTIVATIONS = new Set([
  * granting a full action for it would be wrong in the common case.
  */
 export const ACTION_GRANT_NAMES = {
-  "action surge": { action: 1 }
+  // Empty since 1.23.0: Action Surge moved to the companion module, which puts an
+  // effect with a `pools` flag on the fighter (economy.effectPoolBonus). The table and
+  // the per-entry `grants` rule stay for homebrew that wants a grant on use.
 };
 
 /**

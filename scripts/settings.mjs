@@ -82,14 +82,6 @@ export function registerSettings() {
   // rule, and the GM's client is the one that writes it onto creatures players do not own.
   reg("autoApplyEffects", { ...WORLD, type: Boolean, default: true });
 
-  /* --- Table automations ------------------------------------ */
-  // World scope: these act on the GM's client for everybody at the table. Read when
-  // they fire (see automation/zero-hp.mjs), so toggling one needs no reload.
-  reg("automationFungalInfestation", { ...WORLD, type: Boolean, default: true });
-  reg("automationDarkOnesBlessing",  { ...WORLD, type: Boolean, default: true });
-  reg("automationSymbioticEntity",   { ...WORLD, type: Boolean, default: true });
-  reg("automationWildCompanion",     { ...WORLD, type: Boolean, default: true });
-
   /* --- Transformations ------------------------------------- */
   // Per user: the short form list instead of dnd5e's compendium browser, and the
   // change of shape taken at once (see transform.mjs). Read at the moment of use.

@@ -264,7 +264,33 @@ export function getMaxima(combatant) {
       max[pool] = Math.max(0, (max[pool] ?? 0) + n);
     }
   }
+  // ...and effects that say so themselves (the companion module's Action Surge).
+  for (const [pool, n] of Object.entries(effectPoolBonus(actor))) {
+    max[pool] = Math.max(0, (max[pool] ?? 0) + n);
+  }
   return max;
+}
+
+/**
+ * What effects add to the pools, said by whoever made them:
+ *
+ *   flags["dnd5e-hud-to-rule-them-all"].pools = { action: 1 }
+ *
+ * Summed over every effect that applies right now - two Action Surges, two actions.
+ * Only RESOURCES pools with a per-turn budget, only whole numbers.
+ */
+export function effectPoolBonus(actor) {
+  const out = {};
+  for (const effect of activeEffects(actor)) {
+    const data = effect?.flags?.[MODULE_ID]?.[FLAGS.POOLS];
+    if (!data || typeof data !== "object") continue;
+    for (const [pool, raw] of Object.entries(data)) {
+      const n = Math.trunc(Number(raw));
+      if (!RESOURCES[pool]?.perTurn || !Number.isFinite(n) || !n) continue;
+      out[pool] = (out[pool] ?? 0) + n;
+    }
+  }
+  return out;
 }
 
 /**
@@ -783,6 +809,7 @@ export function diagnose(actor = null) {
     attacksLeft: econ?.attacksLeft ?? null,
     // Uses an effect hands out (Flurry of Blows), as declared and as spent.
     declaredFreeUses: effectFreeUses(subject),
+    declaredPoolBonus: effectPoolBonus(subject),
     freeUsed: econ?.freeUsed ?? null,
     oncePerTurn: econ?.oncePerTurn ?? null
   };

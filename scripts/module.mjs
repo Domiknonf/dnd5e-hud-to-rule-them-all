@@ -15,7 +15,6 @@ import { getActorConfig } from "./config.mjs";
 import { checkMaterials, payMaterials, decorateUsageDialog } from "./materials.mjs";
 import { interceptUse } from "./targeting.mjs";
 import { applyArmedMode } from "./attack-modes.mjs";
-import { registerAutomations } from "./automation/index.mjs";
 import { registerTransforms } from "./transform.mjs";
 import { registerSummons } from "./summon.mjs";
 import "./map-markers.mjs";
@@ -27,7 +26,6 @@ import { registerTurnTimer } from "./turn-timer.mjs";
 
 Hooks.once("init", () => {
   registerSettings();
-  registerAutomations();
   registerTransforms();
   registerSummons();
   registerSocket();
