@@ -1,7 +1,7 @@
 import {
   MODULE_ID, RESOURCES, ACTIVATION_MAP, OUT_OF_COMBAT_ACTIVATIONS,
   GENERIC_ACTIVITY_NAMES, ATTACK_SUBSTITUTE_NAMES, ACTION_GRANT_NAMES,
-  ITEM_TYPE_SECTIONS, DEFAULT_SECTION, SPLIT_ITEM_IDENTIFIERS, ONCE_PER_TURN_IDENTIFIERS,
+  ITEM_TYPE_SECTIONS, DEFAULT_SECTION, SPLIT_ITEM_IDENTIFIERS, ONCE_PER_TURN_IDENTIFIERS, ON_HIT_IDENTIFIERS,
   RESOURCE_SHORT, ALWAYS_RESOURCE_IDENTIFIERS
 } from "./const.mjs";
 import { entryConfig, entryRules, ruleFor, entryKey } from "./config.mjs";
@@ -404,13 +404,33 @@ function damageParts(activity, mode = null) {
   const parts = activity?.damage?.parts ?? (activity?.healing ? [activity.healing] : []);
   const item = activity?.item;
   const versatile = mode === "twoHanded" && item?.system?.isVersatile;
+  let rollData = null;
   return parts.map(p => {
-    const formula = versatile && p?.base ? versatileFormula(item, p) : p?.formula;
+    let formula = versatile && p?.base ? versatileFormula(item, p) : p?.formula;
+    if (formula?.includes("@")) {
+      rollData ??= activity.getRollData?.() ?? item?.getRollData?.() ?? {};
+      formula = resolvedFormula(formula, rollData);
+    }
     const type = [...(p?.types ?? [])]
       .map(t => game.i18n.localize(CONFIG.DND5E?.damageTypes?.[t]?.label ?? CONFIG.DND5E?.healingTypes?.[t]?.label ?? t))
       .join("/");
     return { formula: formula ?? "", type };
   }).filter(p => p.formula);
+}
+
+/**
+ * A formula as the table reads it: "1d8 + 3", not "@scale.monk.die + @abilities.wis.mod".
+ * The roll data fills in the references, dnd5e folds the constants together; a
+ * formula that will not resolve is shown as it is rather than not at all.
+ */
+function resolvedFormula(formula, rollData) {
+  try {
+    const filled = Roll.replaceFormulaData(formula, rollData, { missing: "0" });
+    const simplify = globalThis.dnd5e?.dice?.simplifyRollFormula;
+    return (simplify ? simplify(filled, { preserveFlavor: true }) : filled) || formula;
+  } catch {
+    return formula;
+  }
 }
 
 /**
@@ -715,6 +735,15 @@ export function enumerateEntries(actor) {
     const activities = [...item.system.activities]
       .filter(a => !isDescriptiveOnly(a) && !isRider(a));
     if (!activities.length) continue;
+
+    // Features that act on a hit (Stunning Strike, Hand of Harm): Table Automations
+    // asks for them after the hit. A button would fire them at nobody in particular,
+    // so they sit with the passives, as a description - unless the config puts them
+    // in a pool on purpose.
+    if (ON_HIT_IDENTIFIERS.has(item.identifier) && !ruleFor(rules, item).pool) {
+      entries.push(make(item, activities, "passive", true));
+      continue;
+    }
 
     // One slot per activity for the items that are really several features
     // (SPLIT_ITEM_IDENTIFIERS: Monk's Focus). Only what dnd5e itself offers at this
