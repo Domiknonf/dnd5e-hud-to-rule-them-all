@@ -1,7 +1,8 @@
 import {
   MODULE_ID, RESOURCES, ACTIVATION_MAP, OUT_OF_COMBAT_ACTIVATIONS,
   GENERIC_ACTIVITY_NAMES, ATTACK_SUBSTITUTE_NAMES, ACTION_GRANT_NAMES,
-  ITEM_TYPE_SECTIONS, DEFAULT_SECTION
+  ITEM_TYPE_SECTIONS, DEFAULT_SECTION, SPLIT_ITEM_IDENTIFIERS, ONCE_PER_TURN_IDENTIFIERS,
+  RESOURCE_SHORT, ALWAYS_RESOURCE_IDENTIFIERS
 } from "./const.mjs";
 import { entryConfig, entryRules, ruleFor, entryKey } from "./config.mjs";
 import { materialCost } from "./materials.mjs";
@@ -467,11 +468,118 @@ function consumedUses(activity, item) {
     let uses = null;
     if (target?.type === "activityUses") uses = activity.uses;
     else if (target?.type === "itemUses") {
-      uses = (target.target ? item.actor?.items.get(target.target) : item)?.system?.uses;
+      uses = (target.target ? targetItem(item.actor, target.target) : item)?.system?.uses;
     }
     if (uses?.max > 0) return { value: uses.value, max: uses.max };
   }
   return null;
+}
+
+/**
+ * The item a consumption target names. dnd5e stores an item id there once the item is
+ * on an actor - but it only relinks an identifier target ("feat:monks-focus", as the
+ * compendium writes it) if the named item was already on the actor when this one
+ * arrived. Imports that add Uncanny Metabolism before Monk's Focus leave the
+ * identifier in place, and dnd5e's own `actor.items.get` then finds nothing. The
+ * identifier is resolved the way dnd5e resolves it when it does relink
+ * (BaseActivityData#_remapConsumptionTarget), so the bar at least reads the right pool.
+ */
+export function targetItem(actor, target) {
+  if (!actor || !target) return null;
+  return actor.items?.get(target) ?? actor.identifiedItems?.get?.(target)?.first?.() ?? null;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Class resources                                                    */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The uses pools other features spend: Focus Points, Sorcery Points, Channel
+ * Divinity, Wild Shape. dnd5e keeps each as the uses of one feature (Monk's Focus),
+ * and every feature that costs a point points its consumption at that item - so "a
+ * resource" is simply an item with uses that some OTHER item's activity consumes.
+ * Nothing is read from names except the short label and the few resources listed in
+ * ALWAYS_RESOURCE_IDENTIFIERS, which get their row before anything spends them.
+ *
+ * A target with a negative value gives back (Uncanny Metabolism refills Focus) and
+ * makes the item a resource just the same.
+ *
+ * Returns `Map<itemId, { item, short }>`, in sheet order.
+ */
+export function classResources(actor) {
+  const found = new Map();
+  if (!actor?.items) return found;
+  const add = (item) => {
+    if (!item || found.has(item.id) || !(Number(item.system?.uses?.max) > 0)) return;
+    found.set(item.id, { item, short: resourceShort(item) });
+  };
+  for (const item of actor.items) {
+    if (ALWAYS_RESOURCE_IDENTIFIERS.has(item.identifier)) add(item);
+    for (const activity of item.system?.activities ?? []) {
+      for (const target of activity?.consumption?.targets ?? []) {
+        if (target?.type !== "itemUses" || !target.target) continue;
+        const other = targetItem(actor, target.target);
+        if (other && other.id !== item.id) add(other);
+      }
+    }
+  }
+  return found;
+}
+
+/** "FP" for Monk's Focus; the initials of anything RESOURCE_SHORT does not know. */
+function resourceShort(item) {
+  const known = RESOURCE_SHORT[item?.identifier];
+  if (known) return known;
+  const words = (item?.name ?? "").replace(/\([^)]*\)/g, "").replace(/'s\b/gi, "").split(/\s+/).filter(Boolean);
+  return words.map(w => w[0]).join("").slice(0, 3).toUpperCase() || "?";
+}
+
+/**
+ * What this activity costs in a class resource, or null: `{ amount, short, name,
+ * value, enough }`. The first positive itemUses target that lands on a resource wins;
+ * a target with no item means the activity's own item (Flurry of Blows sits ON Monk's
+ * Focus and spends its uses). A formula that is not a plain number ("@scale...")
+ * counts as 1 - the slot only has to say that it costs points, the dialog says how
+ * many.
+ */
+export function resourceCost(activity, resources) {
+  const item = activity?.item;
+  if (!item || !resources?.size) return null;
+  for (const target of activity?.consumption?.targets ?? []) {
+    if (target?.type !== "itemUses") continue;
+    const raw = Number(target.value);
+    if (Number.isFinite(raw) && raw <= 0) continue;
+    const pool = target.target ? targetItem(item.actor, target.target) : item;
+    const resource = pool ? resources.get(pool.id) : null;
+    if (!resource) continue;
+    const amount = Number.isFinite(raw) ? raw : 1;
+    const value = Number(pool.system?.uses?.value) || 0;
+    return { amount, short: resource.short, name: pool.name, value, enough: value >= amount };
+  }
+  return null;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Once per turn                                                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Whether the rules allow this only once per turn (Stunning Strike, Hand of Harm).
+ * Configuration wins (`oncePerTurn` true or false on the entry); the identifier
+ * table is the default.
+ */
+export function isOncePerTurn(activity) {
+  const rule = entryConfig(activity?.actor, activity?.item, activity).oncePerTurn;
+  if (typeof rule === "boolean") return rule;
+  return ONCE_PER_TURN_IDENTIFIERS.has(activity?.item?.identifier);
+}
+
+/**
+ * The key a once-per-turn use is stamped under. The item, not the activity: Stunning
+ * Strike's save and a second activity a premade module adds are still one feature.
+ */
+export function oncePerTurnKey(item) {
+  return item?.identifier || item?.id || "";
 }
 
 /**
@@ -532,13 +640,23 @@ export function enumerateEntries(actor) {
   const rules = entryRules(actor);
   const filters = usabilityFilters();
 
-  const make = (item, activities, pool, passive = false, allActivities = activities) => {
+  const make = (item, activities, pool, passive = false, allActivities = activities, split = false) => {
     const first = activities[0] ?? null;
     const rule = ruleFor(rules, item, first);
     produced.add(item.id);
     return {
-      key: entryKey(item),
-      keys: [entryKey(item), ...allActivities.map(a => entryKey(item, a))],
+      // A split slot (one activity of a SPLIT_ITEM_IDENTIFIERS item) is keyed by its
+      // activity alone: a position or a hide written for Flurry of Blows must not move
+      // Patient Defense along with it. The item-level rule still reaches it through
+      // ruleFor, so hiding the whole item hides all of them.
+      key: split ? entryKey(item, first) : entryKey(item),
+      keys: split ? [entryKey(item, first)] : [entryKey(item), ...allActivities.map(a => entryKey(item, a))],
+      split,
+      // What the slot is called and shows. A split slot is named after its activity
+      // and wears the activity's own icon (Dodge, Dash) - the item's art would be the
+      // same picture five times over.
+      name: split ? splitName(item, first) : item.name,
+      img: split ? (first?.img || item.img) : item.img,
       // The item-level key, plus every activity key the item has - not just this
       // group's. A rule set on the item covers activities it grows later, which a
       // pile of per-activity rules never can.
@@ -562,7 +680,11 @@ export function enumerateEntries(actor) {
       // How many attacks ONE Attack action grants when this entry starts it. Null
       // means "use the actor's number" (config.attacksPerAction / detection).
       attacks: Number.isFinite(rule.attacks) ? rule.attacks : null,
-      poolOverridden: !!rule.pool
+      poolOverridden: !!rule.pool,
+      // Resolved here, from the table already in hand, rather than per render through
+      // isOncePerTurn() and its flag read.
+      oncePerTurn: typeof rule.oncePerTurn === "boolean" ? rule.oncePerTurn
+        : ONCE_PER_TURN_IDENTIFIERS.has(item.identifier)
     };
   };
 
@@ -576,6 +698,22 @@ export function enumerateEntries(actor) {
     const activities = [...item.system.activities]
       .filter(a => !isDescriptiveOnly(a) && !isRider(a));
     if (!activities.length) continue;
+
+    // One slot per activity for the items that are really several features
+    // (SPLIT_ITEM_IDENTIFIERS: Monk's Focus). Only what dnd5e itself offers at this
+    // level: Heightened Focus's versions of Flurry and Patient Defense carry a level
+    // minimum and stay hidden until then, exactly as they do in dnd5e's own picker.
+    if (splitsByActivity(item, ruleFor(rules, item))) {
+      const visible = activities.filter(a => a.isHidden !== true);
+      let any = false;
+      for (const activity of visible) {
+        const pool = poolOf(activity, ruleFor(rules, item, activity));
+        if (!pool) continue;
+        entries.push(make(item, [activity], pool, false, [activity], true));
+        any = true;
+      }
+      if (any) continue;
+    }
 
     // One button per item: the first activity that lands in a pool decides where
     // the item sits, and the click fires the activities that share that pool.
@@ -600,6 +738,22 @@ export function enumerateEntries(actor) {
   }
 
   return entries;
+}
+
+/**
+ * Whether this item comes apart into one slot per activity: the per-item `split` rule
+ * if one is set, SPLIT_ITEM_IDENTIFIERS otherwise.
+ */
+function splitsByActivity(item, rule) {
+  if (typeof rule?.split === "boolean") return rule.split;
+  return SPLIT_ITEM_IDENTIFIERS.has(item?.identifier);
+}
+
+/** A split slot's name: the activity's, unless it is one of dnd5e's placeholders. */
+function splitName(item, activity) {
+  const name = (activity?.name ?? "").trim();
+  if (!name || GENERIC_ACTIVITY_NAMES.has(name.toLowerCase())) return useLabel(activity) || item.name;
+  return name;
 }
 
 /**
@@ -633,6 +787,7 @@ export function collectActions(actor) {
   if (!actor) return buckets;
 
   const entries = enumerateEntries(actor);
+  const resources = classResources(actor);
 
   for (const entry of entries) {
     if (entry.hidden || !entry.pool || !buckets[entry.pool]) continue;
@@ -644,15 +799,19 @@ export function collectActions(actor) {
     const single = activities.length === 1 ? activities[0] : null;
     const passive = entry.pool === "passive";
     const badge = passive ? null : modeBadge(item, activities);
+    // Points it spends (Focus Points). Shown INSTEAD of the uses counter: that would
+    // read 4/6 on every monk slot and say nothing about this one's price - the pool
+    // itself has its row beside the spell slots.
+    const cost = single && !passive ? resourceCost(single, resources) : null;
 
     buckets[entry.pool].push({
       kind: passive ? "passive" : (single ? "activity" : "item"),
       action: passive ? "describe" : "use",
       uuid: single && !passive ? single.uuid : item.uuid,
-      name: item.name,
-      // The item's own art, always: an activity image is a picture of one step
-      // inside the thing, not of the thing.
-      img: item.img,
+      name: entry.name,
+      // The item's own art: an activity image is a picture of one step inside the
+      // thing, not of the thing. Except on a split slot, which IS that one step.
+      img: entry.img,
       activityType: single?.type ?? null,
       itemType: item.type,
       // The hover card's subtitle: what kind of thing this is (Martial Melee, Class
@@ -670,7 +829,14 @@ export function collectActions(actor) {
       atWill: item.type === "spell" && ATWILL_METHODS.has(
         item.system?.method ?? item.system?.preparation?.mode ?? ""
       ),
-      uses: usesFor(single, item),
+      // Nor on a slot of the resource item itself that costs nothing (Patient Defense
+      // without a point): its uses ARE the pool, and 4/6 there would read as a price.
+      uses: cost || (!passive && resources.has(item.id)) ? null : usesFor(single, item),
+      resourceCost: cost,
+      // Once per turn (Stunning Strike): the HUD greys it out once it was used in the
+      // turn that is running (see hud.mjs).
+      oncePerTurn: !passive && entry.oncePerTurn,
+      onceKey: oncePerTurnKey(item),
       // One hand, two hands, thrown: chosen on the slot rather than in the roll
       // dialog (attack-modes.mjs). Null for anything with nothing to choose.
       attackMode: badge,
@@ -742,8 +908,8 @@ export function collectConfigurable(actor) {
         itemKey: entry.itemKey,
         firstKey: entry.firstKey,
         allKeys: entry.allKeys,
-        name: entry.item.name,
-        img: entry.item.img,
+        name: entry.name,
+        img: entry.img,
         pool: entry.pool,
         passive: entry.pool === "passive",
         usable: entry.usable,

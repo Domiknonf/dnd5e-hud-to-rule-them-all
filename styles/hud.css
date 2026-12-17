@@ -303,6 +303,11 @@
     object-fit: cover;
   }
   #hud-to-rule-them-all .hudtra-notice > i { flex: none; color: var(--hudtra-danger); }
+  /* A notice that GIVES rather than takes (an effect's free uses, Flurry of Blows):
+     the action's green instead of the warning red. */
+  #hud-to-rule-them-all .hudtra-notice.free { border-left-color: var(--hudtra-pool-action); }
+  #hud-to-rule-them-all .hudtra-notice.free > i { color: var(--hudtra-pool-action); }
+  #hud-to-rule-them-all .hudtra-notice.free b { color: var(--hudtra-pool-action); }
   #hud-to-rule-them-all .hudtra-notice b {
     flex: none;
     font-weight: 600;
@@ -1211,6 +1216,34 @@
     font-variant-numeric: tabular-nums;
     text-align: center;
     color: var(--hudtra-text);
+  }
+  /* Points it costs (Focus Points), in the uses counter's corner and shape, in the
+     class-resource colour; red when the points are not there. */
+  #hud-to-rule-them-all .hudtra-cost-points {
+    color: var(--hudtra-hp-temp);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hudtra-hp-temp) 45%, transparent);
+  }
+  #hud-to-rule-them-all .hudtra-cost-points.short {
+    color: var(--hudtra-danger-ink);
+    box-shadow: inset 0 0 0 1px var(--hudtra-danger);
+  }
+  /* Once per turn, already used in this one: an hourglass where the lock would sit. */
+  #hud-to-rule-them-all .hudtra-once {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    --fa-display: grid;
+    place-items: center;
+    background: rgb(15 20 25 / 0.4);
+    color: var(--hudtra-text-2);
+    font-size: 0.95em;
+  }
+  /* Class resources in the slot column: the same chip as a spell level, in the
+     resource colour, so Focus Points never read as a fifth spell level. */
+  #hud-to-rule-them-all .hudtra-level.resource .hudtra-level-badge { color: var(--hudtra-hp-temp); }
+  #hud-to-rule-them-all .hudtra-level.resource .hudtra-spell-pip:not(.spent) {
+    background: var(--hudtra-hp-temp);
+    box-shadow: 0 0 0.3em color-mix(in srgb, var(--hudtra-hp-temp) 45%, transparent);
   }
   /* How a weapon is used (1H / 2H / thrown), TOP-RIGHT: the only free corner. A
      readout; a right-click on the slot cycles it. */

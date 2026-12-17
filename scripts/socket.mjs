@@ -28,6 +28,8 @@ export function registerSocket() {
       case "spend":           return handlers.spend(combatant, data.type, data);
       case "spendAttack":     return handlers.spendAttack(combatant, data);
       case "grant":           return handlers.grant(combatant, data.grants, data);
+      case "spendFree":       return handlers.spendFree(combatant, data.grantId, data.identifier, data);
+      case "markOncePerTurn": return handlers.markOncePerTurn(combatant, data.key, data);
       case "refund":          return handlers.refund(combatant, data.type, data.amount ?? 1);
       case "resetTurn":       return handlers.resetTurn(combatant);
     }

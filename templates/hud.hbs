@@ -63,7 +63,7 @@
   {{#if effectNotices.length}}
   <div class="hudtra-notices">
     {{#each effectNotices}}
-    <div class="hudtra-notice" data-tooltip-text="{{name}}: {{text}}">
+    <div class="hudtra-notice {{#if free}}free{{/if}}" data-tooltip-text="{{name}}: {{text}}">
       {{#if img}}<img src="{{img}}" alt="">{{else}}<i class="fa-solid fa-triangle-exclamation"></i>{{/if}}
       <b>{{name}}</b>
       <span>{{text}}</span>
@@ -168,8 +168,21 @@
 
     {{!-- Spell slots live in this column, with the other resources, rather than in a
          row of their own above the bar: they answer the same question the tiles do. --}}
-    {{#if spellBar}}
+    {{#if slotColumn}}
     <div class="hudtra-spellslots">
+      {{!-- Class resources first (Focus Points, Sorcery Points): the pools a monk or a
+           sorcerer reads every turn, drawn like the spell slots below them. --}}
+      {{#each resourceRows}}
+      <span class="hudtra-level resource {{#if empty}}empty{{/if}}" data-tooltip-text="{{tooltip}}">
+        <span class="hudtra-level-badge">{{short}}</span>
+        {{#if pips}}
+        <span class="hudtra-spell-pips">
+          {{#each pips}}<span class="hudtra-spell-pip {{#if spent}}spent{{/if}}"></span>{{/each}}
+        </span>
+        {{/if}}
+        {{#if slots}}<span class="hudtra-level-slots">{{slots}}</span>{{/if}}
+      </span>
+      {{/each}}
       {{#each spellBar.levels}}
       {{!-- A readout, not a control: what you can still cast is said by the bar itself,
            which greys out what no slot can pay for. A <span>, so it never looks like a
@@ -278,6 +291,11 @@
             <span class="hudtra-cost" data-pool="{{pool}}"><i></i></span>
             {{#if locked}}<i class="hudtra-lock fa-solid fa-lock"></i>{{/if}}
             {{#if uses}}<span class="hudtra-uses">{{uses.value}}/{{uses.max}}</span>{{/if}}
+            {{!-- What it costs in points (Focus Points), in the uses counter's corner:
+                 a slot that spends a class resource shows its price, not the pool. --}}
+            {{#if costBadge}}<span class="hudtra-uses hudtra-cost-points {{#unless costBadge.enough}}short{{/unless}}">{{costBadge.label}}</span>{{/if}}
+            {{!-- Used this turn, and the rules allow it once per turn. --}}
+            {{#if onceUsed}}<i class="hudtra-once fa-solid fa-hourglass-end"></i>{{/if}}
             {{!-- How the weapon is used - one hand, two hands, thrown - TOP-RIGHT, the
                  one corner nothing else claims. A right-click on the slot moves to the
                  next mode; the attack then never has to ask. --}}
@@ -286,11 +304,14 @@
             {{!-- Attacks left inside this action. Just the number - the total is one
                  hover away, and a square wants one glyph. --}}
             {{#if attacksBadge}}<span class="hudtra-attacks">{{attacksBadge.available}}</span>{{/if}}
+            {{!-- Free uses an effect still owes (Flurry of Blows), in the same corner:
+                 when one applies, the click takes it rather than an attack. --}}
+            {{#if freeUse}}<span class="hudtra-attacks hudtra-free">{{freeUse.left}}</span>{{/if}}
             {{!-- A priced material component, top-left: the attacks badge is the only
                  other tenant of that corner and a spell never carries one. Coins when
                  casting pays, a gem when the money only has to be there (a focus the
                  spell keeps), red when the purse cannot cover it. --}}
-            {{#if goldBadge}}{{#unless attacksBadge}}<span class="hudtra-gold {{#if goldBadge.consumed}}spends{{/if}} {{#unless goldBadge.affordable}}short{{/unless}}"><i class="fa-solid {{#if goldBadge.consumed}}fa-coins{{else}}fa-gem{{/if}}"></i></span>{{/unless}}{{/if}}
+            {{#if goldBadge}}{{#unless attacksBadge}}{{#unless freeUse}}<span class="hudtra-gold {{#if goldBadge.consumed}}spends{{/if}} {{#unless goldBadge.affordable}}short{{/unless}}"><i class="fa-solid {{#if goldBadge.consumed}}fa-coins{{else}}fa-gem{{/if}}"></i></span>{{/unless}}{{/unless}}{{/if}}
           </button>
           {{/if}}
           {{/each}}

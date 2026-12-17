@@ -31,7 +31,7 @@ function cardWords() {
   return (words = {
     toHit: of("toHit"), damage: of("damage"), range: of("range"), target: of("target"),
     uses: of("uses"), materials: of("materials"), switchMode: of("switchMode"),
-    middleClick: of("middleClick")
+    middleClick: of("middleClick"), cost: of("cost"), oncePerTurn: of("oncePerTurn")
   });
 }
 
@@ -72,6 +72,8 @@ export function hoverCardHtml(entry, poolLabel) {
   if (d.range) stat(d.range, w.range);
   if (d.target) stat(d.target, w.target);
   if (entry.uses) stat(`${entry.uses.value}/${entry.uses.max}`, w.uses);
+  // Points it spends (Focus Points), in place of the pool's uses.
+  if (entry.costBadge) stat(entry.costBadge.label, w.cost);
 
   // Extra Attack: one pip per attack of the action, the ones already made first.
   const attacks = entry.attacksBadge;
@@ -80,6 +82,18 @@ export function hoverCardHtml(entry, poolLabel) {
       + Array.from({ length: attacks.max }, (_, i) =>
         `<i class="${i >= attacks.max - attacks.available ? "on" : ""}"></i>`).join("")
       + `</span><span>${esc(attacks.hint)}</span></div>`
+    : "";
+
+  // Free uses an effect still owes (Flurry of Blows), in the attacks' line and colour.
+  const freeHtml = entry.freeUse
+    ? `<div class="hudtra-tt-attacks"><span>${esc(entry.freeUse.hint)}</span></div>`
+    : "";
+  // What it costs in points and what is left, and the once-per-turn line.
+  const costHtml = entry.costBadge && !entry.costBadge.enough
+    ? `<div class="hudtra-tt-barred"><i class="fa-solid fa-ban"></i><span>${esc(entry.costBadge.hint)}</span></div>`
+    : "";
+  const onceHtml = entry.onceUsed
+    ? `<div class="hudtra-tt-barred either"><i class="fa-solid fa-hourglass-end"></i><span>${w.oncePerTurn}</span></div>`
     : "";
 
   // A priced material component: coins when casting spends the gold, a gem when the
@@ -123,7 +137,7 @@ export function hoverCardHtml(entry, poolLabel) {
     + (subtitle ? `<span class="hudtra-tt-sub">${subtitle}</span>` : "")
     + `</div>${chip}</header>`
     + (stats.length ? `<div class="hudtra-tt-stats">${stats.join("")}</div>` : "")
-    + attacksHtml + goldHtml + barredHtml + modeHtml
+    + attacksHtml + freeHtml + goldHtml + costHtml + onceHtml + barredHtml + modeHtml
     + (hints ? `<p class="hudtra-tt-hint">${hints}</p>` : "")
     + `</div>`;
 }

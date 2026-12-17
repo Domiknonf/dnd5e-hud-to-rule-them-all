@@ -6,9 +6,9 @@ import {
 import {
   getEconomy, resetTurn, remainingOf, getAttacksPerAction, combatantFor, spend,
   refund, poolMax, blockedPools, blockingConditions, coupledOutPools, coupledPools,
-  isTracked, effectRestrictions
+  isTracked, effectRestrictions, effectFreeUses, freeUseFor, freeUsedOf, usedThisTurn
 } from "./economy.mjs";
-import { collectActions } from "./actions.mjs";
+import { collectActions, classResources } from "./actions.mjs";
 import { spellSlots } from "./spells.mjs";
 import { openConfig, attackNotice } from "./config-app.mjs";
 import { configTarget, setEntryOrder, setEntryHidden } from "./config.mjs";
@@ -202,6 +202,27 @@ function spellBarFor(rows) {
 }
 
 /**
+ * The class resources (Focus Points, Sorcery Points ...) in the same column as the spell
+ * slots and drawn the same way: a badge with the short label, a pip per point while
+ * they fit, a number past that. They answer the same question the slots do - "what can
+ * I still pay for" - so they sit with them.
+ */
+function resourceRowsFor(actor) {
+  return [...classResources(actor).values()].map(({ item, short }) => {
+    const max = Number(item.system?.uses?.max) || 0;
+    const value = Math.clamp(Number(item.system?.uses?.value) || 0, 0, max);
+    return {
+      short,
+      ...(max > SPELL_PIP_LIMIT
+        ? { pips: null, slots: `${value}/${max}` }
+        : { pips: Array.fromRange(max).map(i => ({ spent: i >= value })), slots: "" }),
+      empty: value <= 0,
+      tooltip: game.i18n.format(`${MODULE_ID}.resources.left`, { name: item.name, value, max })
+    };
+  });
+}
+
+/**
  * One row of death-save pips, filled up to `n`. Same reasoning as the spell slots:
  * three dots answer "how close is this" without being read, which at 0 HP is the only
  * way anybody is going to read it.
@@ -370,6 +391,24 @@ function tabsFor(buckets, category) {
     tooltip: game.i18n.format(`${MODULE_ID}.tab.allHint`, { count: total })
   });
   return tabs;
+}
+
+/**
+ * One granting effect, said in a line: its note, how many are left, and what may take
+ * one - by the creature's own item names, with a per-item cap where there is one.
+ */
+function freeUseText(grant, used, actor) {
+  const itemName = (id) => actor?.items?.find(i => i.identifier === id)?.name ?? id;
+  const items = grant.items
+    .filter(id => actor?.items?.some(i => i.identifier === id))
+    .map(id => id in grant.limits
+      ? game.i18n.format(`${MODULE_ID}.freeUse.limited`, { name: itemName(id), n: grant.limits[id] - (used.by[id] ?? 0) })
+      : itemName(id));
+  const parts = [];
+  if (grant.note) parts.push(grant.note);
+  parts.push(game.i18n.format(`${MODULE_ID}.freeUse.left`, { n: grant.count - used.n }));
+  if (items.length) parts.push(items.join(", "));
+  return parts.join(" · ");
 }
 
 /**
@@ -775,6 +814,10 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
    */
   #placement(actor, key) {
     const buckets = collectActions(actor);
+    const resourceRows = resourceRowsFor(actor);
+    // What effects hand out for free this turn (Flurry of Blows), and how much of it is
+    // left. Only where uses are counted: elsewhere nothing costs anything anyway.
+    const freeGrants = showEconomy ? effectFreeUses(actor) : [];
     // Passives are never IN the grid (gridFor keeps them on their own tab), so they
     // keep a run of their own - and stay out of the grid's cell numbering, where they
     // would show up as holes nobody can fill.
@@ -1080,6 +1123,10 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
       .filter(p => !p.hidden);
 
     const buckets = collectActions(actor);
+    const resourceRows = resourceRowsFor(actor);
+    // What effects hand out for free this turn (Flurry of Blows), and how much of it is
+    // left. Only where uses are counted: elsewhere nothing costs anything anyway.
+    const freeGrants = showEconomy ? effectFreeUses(actor) : [];
     const attacksPerAction = getAttacksPerAction(econCombatant);
     const slotRows = spellSlots(actor);
     const spellBar = spellBarFor(slotRows);
@@ -1147,11 +1194,37 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
                 tooltipHtml: `<div class="hudtra-tt">${modeLegendHtml(entry.attackMode)}</div>`
               };
             }
+            // Paid for by an effect's grant (Flurry of Blows): the pool it would
+            // normally spend says nothing about it, so it is neither greyed by that
+            // pool nor padlocked by an attack sequence, and it is ringed like the
+            // attacks the action still owes. Its badge takes the attacks' corner,
+            // because the click takes one of THESE, not an Extra Attack.
+            const free = freeGrants.length ? freeUseFor(econ, freeGrants, entry.identifier) : null;
+            if (free) {
+              enriched.freeUse = {
+                left: free.left,
+                hint: game.i18n.format(`${MODULE_ID}.freeUse.hint`, { name: free.name, left: free.left })
+              };
+              enriched.locked = false;
+              enriched.chained = true;
+              enriched.attacksBadge = null;
+            }
             enriched.action ??= "use";
             // Carried on the entry rather than read back out of the template's context
             // stack: the slot markup now sits one loop deeper (group -> section -> entry).
             enriched.pool = key;
-            enriched.exhausted = exhausted;
+            enriched.exhausted = exhausted && !free;
+            // What it costs in points (Focus Points), bottom-right where the uses
+            // counter would be; greyed like a spell without a slot when the points
+            // are not there.
+            if (entry.resourceCost) {
+              const c = entry.resourceCost;
+              enriched.costBadge = {
+                label: `${c.amount} ${c.short}`,
+                enough: c.enough,
+                hint: game.i18n.format(`${MODULE_ID}.resources.cost`, { amount: c.amount, name: c.name, value: c.value })
+              };
+            }
             // Out of slots to pay for it. Greyed, never hidden: what you cannot cast
             // this round you can still read, and it comes back on its own after a
             // rest. Cantrips and at-will/innate casting never grey out - they cost no
@@ -1166,6 +1239,12 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
             // refused: on a monster the GM still has the last word.
             const barredBy = barredItems.get(entry.identifier)
               ?? (tracked ? null : barredPools.get(key)) ?? null;
+            if (entry.resourceCost && !entry.resourceCost.enough) enriched.unavailable = true;
+            // Once per turn, and it already happened in the turn that is running.
+            if (showEconomy && entry.oncePerTurn && usedThisTurn(econ, entry.onceKey)) {
+              enriched.unavailable = true;
+              enriched.onceUsed = true;
+            }
             if (barredBy) {
               enriched.unavailable = true;
               enriched.barredBy = barredBy;
@@ -1331,9 +1410,12 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
         label: formatCoins(purse),
         tooltip: game.i18n.format(`${MODULE_ID}.materials.purse`, { purse: formatCoins(purse) })
       } : null,
+      // Focus Points and their kin, in the spell-slot column.
+      resourceRows,
+      slotColumn: !!spellBar || resourceRows.length > 0,
       // The column beside the portrait exists for either half: a wizard out of combat
       // has no pips and still wants to see slots.
-      resources: showEconomy || !!spellBar,
+      resources: showEconomy || !!spellBar || resourceRows.length > 0,
       tabs,
       // The grid's height in rows. Clamped on read as well as on write: the setting is
       // a number a user could have edited to anything.
@@ -1353,11 +1435,24 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
       revert,
       // The same restrictions in words, one strip per effect on the bar's top edge:
       // what the GM has to keep in mind for this creature, before any slot is hovered.
-      effectNotices: restrictions.map(r => ({
-        name: r.name,
-        img: r.img,
-        text: restrictionText(r, actor)
-      }))
+      effectNotices: [
+        ...restrictions.map(r => ({
+          name: r.name,
+          img: r.img,
+          text: restrictionText(r, actor)
+        })),
+        // ...and what an effect hands out, while some of it is left: "Flurry of Blows:
+        // 2 left - Unarmed Strike, Hand of Healing (at most 1)".
+        ...freeGrants
+          .map(g => ({ grant: g, used: freeUsedOf(econ, g.id) }))
+          .filter(({ grant, used }) => used.n < grant.count)
+          .map(({ grant, used }) => ({
+            name: grant.name,
+            img: grant.img,
+            free: true,
+            text: freeUseText(grant, used, actor)
+          }))
+      ]
     };
   }
 

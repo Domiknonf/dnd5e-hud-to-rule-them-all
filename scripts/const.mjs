@@ -8,7 +8,13 @@ export const FLAGS = {
   ACTOR_CONFIG: "config", // per-actor overrides, stored on the Actor
   // Written by OTHER modules, on an ActiveEffect: what the effect takes away while it
   // lasts. The HUD only ever reads it - see economy.effectRestrictions.
-  RESTRICTIONS: "restrictions"
+  RESTRICTIONS: "restrictions",
+  // Also written by other modules, on an ActiveEffect: uses it hands out that cost no
+  // pool (Flurry of Blows: two Unarmed Strikes). See economy.effectFreeUses.
+  FREE_USES: "freeUses",
+  // ...and, on an ActiveEffect, what it adds to the pools (Action Surge: one action).
+  // See economy.effectPoolBonus.
+  POOLS: "pools"
 };
 
 /**
@@ -198,8 +204,59 @@ export const OUT_OF_COMBAT_ACTIVATIONS = new Set([
  * granting a full action for it would be wrong in the common case.
  */
 export const ACTION_GRANT_NAMES = {
-  "action surge": { action: 1 }
+  // Empty since 1.23.0: Action Surge moved to the companion module, which puts an
+  // effect with a `pools` flag on the fighter (economy.effectPoolBonus). The table and
+  // the per-entry `grants` rule stay for homebrew that wants a grant on use.
 };
+
+/**
+ * Items that come apart into ONE SLOT PER ACTIVITY, by dnd5e identifier.
+ *
+ * The bar keeps one button per item on purpose (see actions.enumerateEntries), and for
+ * most items that is right. Monk's Focus is the exception the 2024 rules made: one
+ * feature that carries Flurry of Blows, Patient Defense and Step of the Wind, each with
+ * and without a Focus Point - five different things to do with a Bonus Action behind
+ * one icon and dnd5e's activity picker. A monk asks "can I still Flurry", not "can I
+ * still use Monk's Focus".
+ *
+ * Only the default: the per-item `split` rule (true or false) overrides it, which is
+ * what other items of that shape need.
+ */
+export const SPLIT_ITEM_IDENTIFIERS = new Set(["monks-focus"]);
+
+/**
+ * Features the rules allow once per turn, by dnd5e identifier. Each use is stamped
+ * with the turn it happened in (economy.markOncePerTurn), and the slot greys out for
+ * the rest of THAT turn - any creature's turn, because "once per turn" is not "once
+ * per your turn": a Stunning Strike on an Opportunity Attack is legal.
+ *
+ * Only the default, like the tables above: the per-entry `oncePerTurn` rule (true or
+ * false) overrides it.
+ */
+export const ONCE_PER_TURN_IDENTIFIERS = new Set(["stunning-strike", "hand-of-harm"]);
+
+/**
+ * Short labels for class resources (the uses of a feature that other features spend),
+ * by dnd5e identifier: what the row beside the spell slots and the cost badge on a
+ * slot say. Anything not listed gets the initials of its name.
+ */
+export const RESOURCE_SHORT = {
+  "monks-focus": "FP",
+  "focus-points": "FP",
+  "ki": "Ki",
+  "ki-points": "Ki",
+  "font-of-magic": "SP",
+  "sorcery-points": "SP",
+  "channel-divinity": "CD",
+  "bardic-inspiration": "BI",
+  "rage": "Rage",
+  "wild-shape": "WS",
+  "superiority-dice": "SD",
+  "combat-superiority": "SD"
+};
+
+/** Resources that get their row even before anything on the sheet spends them. */
+export const ALWAYS_RESOURCE_IDENTIFIERS = new Set(["monks-focus", "focus-points", "ki", "ki-points"]);
 
 /**
  * Item names whose activities may REPLACE one attack within the Attack action
