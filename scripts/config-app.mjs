@@ -179,6 +179,7 @@ export class HudConfig extends HandlebarsApplicationMixin(ApplicationV2) {
         key: row.key,
         name: row.name,
         img: row.img,
+        fallbackImg: row.fallbackImg,
         sort: row.sort,
         attack: row.attack,
         attacks: row.attacks,

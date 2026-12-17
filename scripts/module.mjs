@@ -18,6 +18,7 @@ import { applyArmedMode } from "./attack-modes.mjs";
 import { registerTransforms } from "./transform.mjs";
 import { registerSummons } from "./summon.mjs";
 import "./map-markers.mjs";
+import { registerImageFallback } from "./img-fallback.mjs";
 import { registerTurnTimer } from "./turn-timer.mjs";
 
 /* ------------------------------------------------------------------ */
@@ -26,6 +27,7 @@ import { registerTurnTimer } from "./turn-timer.mjs";
 
 Hooks.once("init", () => {
   registerSettings();
+  registerImageFallback();
   registerTransforms();
   registerSummons();
   registerSocket();
