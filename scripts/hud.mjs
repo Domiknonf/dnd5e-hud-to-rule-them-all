@@ -814,10 +814,6 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
    */
   #placement(actor, key) {
     const buckets = collectActions(actor);
-    const resourceRows = resourceRowsFor(actor);
-    // What effects hand out for free this turn (Flurry of Blows), and how much of it is
-    // left. Only where uses are counted: elsewhere nothing costs anything anyway.
-    const freeGrants = showEconomy ? effectFreeUses(actor) : [];
     // Passives are never IN the grid (gridFor keeps them on their own tab), so they
     // keep a run of their own - and stay out of the grid's cell numbering, where they
     // would show up as holes nobody can fill.
