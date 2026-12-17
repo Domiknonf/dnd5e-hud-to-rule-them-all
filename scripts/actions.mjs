@@ -425,12 +425,49 @@ function damageParts(activity, mode = null) {
  */
 function resolvedFormula(formula, rollData) {
   try {
-    const filled = Roll.replaceFormulaData(formula, rollData, { missing: "0" });
+    const filled = foldConstants(Roll.replaceFormulaData(formula, rollData, { missing: "0" }));
     const simplify = globalThis.dnd5e?.dice?.simplifyRollFormula;
     return (simplify ? simplify(filled, { preserveFlavor: true }) : filled) || formula;
   } catch {
     return formula;
   }
+}
+
+const MATH = { min: Math.min, max: Math.max, floor: Math.floor, ceil: Math.ceil, round: Math.round, abs: Math.abs };
+const PLAIN = /^[\d\s.+\-*/%]*$/;
+
+/** Plain arithmetic, nothing else: digits, + - * / %, parentheses already gone. */
+function arithmetic(text) {
+  if (!PLAIN.test(text) || !text.trim()) return NaN;
+  try {
+    // eslint-disable-next-line no-new-func
+    const value = Function(`"use strict"; return (${text});`)();
+    return Number.isFinite(value) ? value : NaN;
+  } catch {
+    return NaN;
+  }
+}
+
+/**
+ * Works out every part of a formula that has no dice in it, innermost parentheses
+ * first: a Circle of Spores die written as `1d(min(10,4 + 2 * floor((6 - 2) / 4)))`
+ * reads 1d6. Groups with dice, or anything that is not plain arithmetic, stay as
+ * they are.
+ */
+export function foldConstants(formula) {
+  const group = /(?:(min|max|floor|ceil|round|abs)\s*)?\(([\d\s.+\-*/%,]*)\)/i;
+  let text = String(formula);
+  for (let guard = 0; guard < 50; guard++) {
+    const m = text.match(group);
+    if (!m) break;
+    const fn = m[1]?.toLowerCase();
+    let value;
+    if (fn) value = MATH[fn](...m[2].split(",").map(arithmetic));
+    else value = m[2].includes(",") ? NaN : arithmetic(m[2]);
+    if (!Number.isFinite(value)) break;
+    text = text.slice(0, m.index) + String(Math.round(value * 1000) / 1000) + text.slice(m.index + m[0].length);
+  }
+  return text;
 }
 
 /**
