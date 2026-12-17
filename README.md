@@ -5,7 +5,7 @@ can actually use, grouped by action type — and, for the creatures your players
 track the action / bonus action / reaction economy. Styled as a Baldur's Gate 3-like
 hotbar across the bottom of the screen.
 
-**Foundry v13–v14** · **dnd5e 5.x–6.x** · MIT · `1.22.0`
+**Foundry v13–v14** · **dnd5e 5.x–6.x** · MIT · `1.23.0`
 
 <!-- HERO SHOT - drop the file in and delete the comment markers around the line below.
      Wanted: a player character's bar mid-combat, at the default scale. The whole frame:
@@ -124,6 +124,20 @@ Also most of the other ones just simply don't suit my parties needs, so I'm maki
   Gear and Passives — only the ones this creature actually has something in, each a word
   and how many entries it holds. Clicking the lit tab widens the grid again. Passives sit
   on their own tab rather than filling hotbar slots.
+- **Class resources, beside the spell slots.** Focus Points, Sorcery Points, Channel
+  Divinity: any feature whose uses other features spend gets a row of pips there (a
+  number past six), labelled *FP*, *SP*, *CD* or the feature's initials. A slot that
+  spends points says what it costs in its bottom-right corner (*1 FP*) instead of
+  repeating the pool, and greys out when the points are not there.
+- **Monk's Focus, one slot per technique.** Flurry of Blows, Patient Defense and Step of
+  the Wind, with and without a Focus Point, are five slots, not one icon behind dnd5e's
+  activity picker; each wears its own icon and its own cost. Heightened Focus versions
+  appear from level 10, as in dnd5e. Any other item can be split the same way with the
+  per-item `split` rule.
+- **Once per turn.** Stunning Strike and Hand of Harm grey out with an hourglass once
+  used in the turn that is running (any creature's turn, as the rule says), and a
+  second use gets the enforcement setting's warning or refusal. Other features take the
+  per-entry `oncePerTurn` rule.
 - **Spell slots, next to the action tiles.** One row per spell level with a pip per slot, so you
   see what is left without reading a number. Pact Magic gets its own row. Spells you have
   no slot left for grey themselves out — upcasting counted, cantrips and at-will casting
@@ -324,6 +338,10 @@ translated or renamed content needs the dialog.
   that it bars a pool, couples two pools (either, not both) or takes away an item such
   as Multiattack — see [Effects that restrict](#effects-that-restrict). Barred items are
   greyed on every bar, a monster's included, and the hover card names the effect.
+- **Uses an effect hands out.** An effect from another module can declare free uses
+  (Flurry of Blows: two Unarmed Strikes that cost no action) — see
+  [Effects that grant free uses](#effects-that-grant-free-uses). The slots that may take
+  one are ringed with the number left, and a notice on the bar says what is left.
 - **Rider activities** — dnd5e's riders, such as the helper activities Chris's
   Premades uses for Spike Growth's damage or Moonbeam's save — are never on the bar
   and never book anything. Once a spell unlocks one for real (Moonbeam: Move, Animate
@@ -641,7 +659,8 @@ api.openConfig(actor);                // the gear dialog
 
 `diagnose()` leads with `tracked`. If that is `false`, nothing below it is meant to
 have a value — the creature has no player owner and is not being counted.
-`declaredRestrictions` lists what the creature's effects declare (see below).
+`declaredRestrictions` lists what the creature's effects declare (see below),
+`declaredFreeUses` and `freeUsed` what they hand out and what of it is spent.
 
 ### Effects that restrict
 
@@ -682,6 +701,34 @@ so the GM reads it the moment the creature's bar comes up.
 The companion module
 [dnd5e-table-automations](https://github.com/Domiknonf/dnd5e-table-automations) writes
 these flags — the Froghemoth's Shock Susceptibility, for one.
+
+### Effects that grant free uses
+
+The other direction: an effect can hand out uses that cost no pool. Put this on it:
+
+```js
+flags: {
+  "dnd5e-hud-to-rule-them-all": {
+    freeUses: {
+      count:  2,                                      // how many, in all
+      items:  ["unarmed-strike", "hand-of-healing"],  // what may take one, by identifier
+      limits: { "hand-of-healing": 1 },               // optional: a cap per item
+      note:   "2 Unarmed Strikes, no action"          // optional: what the notice says
+    }
+  }
+}
+```
+
+While the effect applies, using one of the listed items takes one of the free uses
+instead of its pool — no action, and not one of the Extra Attacks either — and the gate
+lets it through even with the pool spent. The listed slots are ringed with the number
+left; a notice in the action's green says what is left and for what.
+
+The bar counts them in the economy flag on the combatant, as
+`freeUsed[<effect id>] = { n, by: { <identifier>: n } }`. Another module may read that to
+know whether the next use will be a free one (the companion module does, to waive
+Hand of Healing's Focus Point inside a Flurry of Blows); it never writes it. Ending the
+effect ends what is left of it — the effect's lifetime is the other module's business.
 
 ## Development
 

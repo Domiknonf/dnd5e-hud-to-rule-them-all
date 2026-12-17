@@ -60,6 +60,7 @@
   "dnd5e-hud-to-rule-them-all.toggleBar": "Collapse or expand the bar",
   "dnd5e-hud-to-rule-them-all.notify.exhausted": "No {pool} left this turn.",
   "dnd5e-hud-to-rule-them-all.notify.noGM": "A GM must be online for this.",
+  "dnd5e-hud-to-rule-them-all.notify.oncePerTurn": "{name} is once per turn, and it was already used this turn.",
   "dnd5e-hud-to-rule-them-all.config.title": "HUD configuration",
   "dnd5e-hud-to-rule-them-all.config.open": "Configure this character's HUD",
   "dnd5e-hud-to-rule-them-all.config.notice.gear": "New suggestion from \"{feature}\": {count} attacks per Attack action (configured: {configured})",
@@ -288,5 +289,12 @@
   "dnd5e-hud-to-rule-them-all.forms.ends.hp": "Wild Shape ends: {name} dropped to 0 hit points.",
   "dnd5e-hud-to-rule-them-all.forms.ends.incapacitated": "Wild Shape ends: {name} is incapacitated.",
   "dnd5e-hud-to-rule-them-all.forms.ends.time": "Wild Shape ends: {name}'s hours in this form are up.",
-  "dnd5e-hud-to-rule-them-all.summons.failed": "The summoning did not go through - the GM's client did not answer. The Summon button on the chat card can try again."
+  "dnd5e-hud-to-rule-them-all.summons.failed": "The summoning did not go through - the GM's client did not answer. The Summon button on the chat card can try again.",
+  "dnd5e-hud-to-rule-them-all.resources.left": "{name}: {value} of {max} left",
+  "dnd5e-hud-to-rule-them-all.resources.cost": "Costs {amount} of {name} ({value} left)",
+  "dnd5e-hud-to-rule-them-all.freeUse.hint": "{name}: {left} left - this use costs no action",
+  "dnd5e-hud-to-rule-them-all.freeUse.left": "{n} left",
+  "dnd5e-hud-to-rule-them-all.freeUse.limited": "{name} (at most {n})",
+  "dnd5e-hud-to-rule-them-all.tooltip.oncePerTurn": "Once per turn - already used this turn",
+  "dnd5e-hud-to-rule-them-all.tooltip.cost": "Cost"
 }

@@ -172,6 +172,69 @@ export function effectRestrictions(actor) {
   return out;
 }
 
+/**
+ * Uses an effect hands out that cost no pool, said by whoever made the effect - the
+ * companion module's Flurry of Blows, a macro, a DAE effect:
+ *
+ *   flags["dnd5e-hud-to-rule-them-all"].freeUses = {
+ *     count:  2,                                    // how many, in all
+ *     items:  ["unarmed-strike", "hand-of-healing"], // what may take one, by identifier
+ *     limits: { "hand-of-healing": 1 },             // optional: at most this many of one item
+ *     note:   "Two Unarmed Strikes"                 // optional: what the bar says about it
+ *   }
+ *
+ * While the effect applies, using one of those items takes one of the free uses
+ * instead of a pool: no action, no Extra Attack, nothing. The HUD counts them in
+ * the economy flag on the Combatant, under `freeUsed[effectId] = { n, by: { id: n } }`
+ * - that is the half of the contract the other module may READ (to know whether a use
+ * is about to be a free one); it never writes it. The effect's lifetime is the other
+ * module's business: removing the effect ends what is left of it.
+ *
+ * Only effects that apply right now count; anything malformed is dropped.
+ */
+export function effectFreeUses(actor) {
+  const out = [];
+  for (const effect of activeEffects(actor)) {
+    const data = effect?.flags?.[MODULE_ID]?.[FLAGS.FREE_USES];
+    if (!data || typeof data !== "object") continue;
+    const count = Math.floor(Number(data.count));
+    const items = Array.isArray(data.items) ? data.items.filter(i => typeof i === "string" && i) : [];
+    if (!(count > 0) || !items.length) continue;
+    const limits = {};
+    for (const [id, n] of Object.entries(data.limits ?? {})) {
+      if (Number.isFinite(Number(n))) limits[id] = Math.max(0, Math.floor(Number(n)));
+    }
+    out.push({
+      id: effect.id, name: effect.name ?? "", img: effect.img ?? null,
+      count, items, limits, note: typeof data.note === "string" ? data.note.trim() : ""
+    });
+  }
+  return out;
+}
+
+/** How much of one effect's free uses is spent: `{ n, by }`, never null. */
+export function freeUsedOf(econ, grantId) {
+  const used = econ?.freeUsed?.[grantId];
+  return { n: Number(used?.n) || 0, by: { ...(used?.by ?? {}) } };
+}
+
+/**
+ * The free use this item would take right now, or null: the first effect that lists
+ * it and still has one left for it. `grants` is effectFreeUses(actor), handed in by
+ * callers that already have it.
+ */
+export function freeUseFor(econ, grants, identifier) {
+  if (!identifier) return null;
+  for (const grant of grants ?? []) {
+    if (!grant.items.includes(identifier)) continue;
+    const used = freeUsedOf(econ, grant.id);
+    if (used.n >= grant.count) continue;
+    if (identifier in grant.limits && (used.by[identifier] ?? 0) >= grant.limits[identifier]) continue;
+    return { ...grant, left: grant.count - used.n };
+  }
+  return null;
+}
+
 /** The couplings in force: the named effects (Slow) and the declared ones together. */
 function exclusiveRules(actor) {
   const declared = effectRestrictions(actor)
@@ -338,6 +401,15 @@ export function freshEconomy(combatant) {
     granted,
     max: getMaxima(combatant),
     attacksLeft: 0,    // remaining free "attack"-type uses within the current action
+    // Free uses taken from an effect's grant (effectFreeUses), per effect id. Not
+    // cleared on purpose: setFlag merges, and an effect id is never reused, so an old
+    // entry can only ever describe an effect that is gone.
+    freeUsed: {},
+    // Once-per-turn features (Stunning Strike), by item identifier -> the turnKey of
+    // the turn they were last used in. Compared, never cleared: "once per turn" spans
+    // every creature's turn, so a reset at the start of this creature's own turn would
+    // be the wrong moment anyway.
+    oncePerTurn: {},
     log: []            // audit trail, newest last -> enables undo
   };
 }
@@ -409,6 +481,8 @@ export function getEconomy(combatant) {
     granted: { ...fresh.granted, ...stored.granted },
     max: fresh.max,
     attacksLeft: stored.attacksLeft ?? fresh.attacksLeft,
+    freeUsed: { ...(stored.freeUsed ?? {}) },
+    oncePerTurn: { ...(stored.oncePerTurn ?? {}) },
     log: stored.log ?? fresh.log
   };
 }
@@ -562,6 +636,50 @@ export async function spendAttack(combatant, { label = "", uuid = null, attacks 
   return true;
 }
 
+/**
+ * Book a use that an effect's grant pays for (effectFreeUses): one of its free uses,
+ * no pool. Same single flag write as everything else here.
+ */
+export async function spendFree(combatant, grantId, identifier, { label = "", uuid = null } = {}) {
+  if (!combatant || !grantId) return false;
+  if (!combatant.isOwner || !canWriteFlags(combatant)) {
+    return requestFromGM("spendFree", { combatantUuid: combatant.uuid, grantId, identifier, label, uuid });
+  }
+  const econ = getEconomy(combatant);
+  const used = freeUsedOf(econ, grantId);
+  used.n += 1;
+  if (identifier) used.by[identifier] = (used.by[identifier] ?? 0) + 1;
+  econ.freeUsed = { ...(econ.freeUsed ?? {}), [grantId]: used };
+  econ.key = turnKey(combatant.combat);
+  econ.log = [...(econ.log ?? []), { type: null, amount: 0, label, uuid, free: { grantId, identifier }, at: Date.now() }].slice(-40);
+  await write(combatant, econ);
+  return true;
+}
+
+/** Whether a once-per-turn feature was already used in the turn that is running. */
+export function usedThisTurn(econ, key, combat = game.combat) {
+  return !!key && econ?.oncePerTurn?.[key] === turnKey(combat);
+}
+
+/**
+ * Stamp a once-per-turn feature with the turn it was used in. Its own write rather
+ * than a field on spend(): Stunning Strike costs no pool at all, so there is no spend
+ * for it to ride along on.
+ */
+export async function markOncePerTurn(combatant, key, { label = "", uuid = null } = {}) {
+  if (!combatant || !key) return false;
+  if (!combatant.isOwner || !canWriteFlags(combatant)) {
+    return requestFromGM("markOncePerTurn", { combatantUuid: combatant.uuid, key, label, uuid });
+  }
+  const econ = getEconomy(combatant);
+  const before = econ.oncePerTurn?.[key] ?? null;
+  econ.oncePerTurn = { ...(econ.oncePerTurn ?? {}), [key]: turnKey(combatant.combat) };
+  econ.key = turnKey(combatant.combat);
+  econ.log = [...(econ.log ?? []), { type: null, amount: 0, label, uuid, once: { key, before }, at: Date.now() }].slice(-40);
+  await write(combatant, econ);
+  return true;
+}
+
 /** Give back one pip (or the last logged entry if type is omitted). */
 export async function refund(combatant, type = null, amount = 1) {
   if (!combatant) return false;
@@ -577,6 +695,18 @@ export async function refund(combatant, type = null, amount = 1) {
     amount = last.amount ?? 1;
     if (last.attacksLeft !== undefined) econ.attacksLeft = last.attacksLeft;
     if (last.granted !== undefined) econ.granted = last.granted;
+    // A free use goes back to its grant, a once-per-turn stamp to what it was.
+    if (last.free?.grantId) {
+      const used = freeUsedOf(econ, last.free.grantId);
+      used.n = Math.max(0, used.n - 1);
+      const id = last.free.identifier;
+      if (id && used.by[id]) used.by[id] -= 1;
+      econ.freeUsed = { ...(econ.freeUsed ?? {}), [last.free.grantId]: used };
+    }
+    if (last.once?.key) {
+      // null, not a delete: setFlag merges, so a dropped key would keep its old value.
+      econ.oncePerTurn = { ...(econ.oncePerTurn ?? {}), [last.once.key]: last.once.before ?? null };
+    }
   }
   // A grant-only entry (a feature that costs nothing but hands out an action) has no
   // pool to give back, and writing one would put a junk key into `used`.
@@ -650,7 +780,11 @@ export function diagnose(actor = null) {
     turnHasBegun: combatant ? turnHasBegun(combatant) : false,
     used: econ?.used ?? null,
     grantedThisTurn: econ?.granted ?? null,
-    attacksLeft: econ?.attacksLeft ?? null
+    attacksLeft: econ?.attacksLeft ?? null,
+    // Uses an effect hands out (Flurry of Blows), as declared and as spent.
+    declaredFreeUses: effectFreeUses(subject),
+    freeUsed: econ?.freeUsed ?? null,
+    oncePerTurn: econ?.oncePerTurn ?? null
   };
 }
 

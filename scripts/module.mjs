@@ -4,10 +4,11 @@ import { registerSocket } from "./socket.mjs";
 import { getHUD, refreshHUD, refreshHUDFor } from "./hud.mjs";
 import {
   spend, spendAttack, refund, resetTurn, checkGate, getEconomy, combatantFor, poolForNow, grant,
-  diagnose, isTracked
+  diagnose, isTracked, effectFreeUses, freeUseFor, spendFree, usedThisTurn, markOncePerTurn
 } from "./economy.mjs";
 import {
-  costOfActivity, countsAsAttack, attacksForActivity, grantsForActivity, useLabel
+  costOfActivity, countsAsAttack, attacksForActivity, grantsForActivity, useLabel,
+  isOncePerTurn, oncePerTurnKey
 } from "./actions.mjs";
 import { openConfig } from "./config-app.mjs";
 import { getActorConfig } from "./config.mjs";
@@ -71,6 +72,9 @@ Hooks.on("dnd5e.preUseActivity", interceptUse);
  */
 Hooks.on("dnd5e.preUseActivity", (activity, usageConfig) => {
   const combatant = combatantFor(activity.actor);
+  // Paid for by an effect's grant (Flurry of Blows: two Unarmed Strikes): no pool is
+  // asked, so no pool can refuse it.
+  if (freeUseNow(combatant, activity)) return true;
   // Resolved once, before anything else, so the gate, the warning text and the
   // booking below all talk about the same pool. Off-turn this turns an action into
   // the reaction it actually is (see economy.poolForNow).
@@ -89,6 +93,34 @@ Hooks.on("dnd5e.preUseActivity", (activity, usageConfig) => {
   ui.notifications.info(msg);
   return true;
 });
+
+/**
+ * Once per turn (Stunning Strike, Hand of Harm): a second use in the same turn gets
+ * the same answer an empty pool gets - a warning, or a refusal, as enforcement says.
+ */
+Hooks.on("dnd5e.preUseActivity", (activity) => {
+  if (!game.combat?.started || !isOncePerTurn(activity)) return true;
+  const combatant = combatantFor(activity.actor);
+  if (!combatant || !isTracked(activity.actor)) return true;
+  if (!usedThisTurn(getEconomy(combatant), oncePerTurnKey(activity.item))) return true;
+  const mode = game.settings.get(MODULE_ID, "enforceActions");
+  if (mode === "off" || (game.user.isGM && game.settings.get(MODULE_ID, "gmBypass"))) return true;
+  const msg = game.i18n.format(`${MODULE_ID}.notify.oncePerTurn`, { name: activity.item?.name ?? "" });
+  if (mode === "block") { ui.notifications.warn(msg); return false; }
+  ui.notifications.info(msg);
+  return true;
+});
+
+/**
+ * The free use this activity would take right now, or null. Only for a counted
+ * creature in a running encounter - outside one there is nothing to pay anyway.
+ */
+function freeUseNow(combatant, activity) {
+  if (!combatant || !game.combat?.started || !isTracked(activity?.actor)) return null;
+  const grants = effectFreeUses(activity.actor);
+  if (!grants.length) return null;
+  return freeUseFor(getEconomy(combatant), grants, activity.item?.identifier);
+}
 
 /**
  * House rule: costly material components are paid in gold instead of carried (see
@@ -122,9 +154,22 @@ Hooks.on("dnd5e.postUseActivity", async (activity, usageConfig, results) => {
   if (!isTracked(activity.actor)) return;
   const combatant = combatantFor(activity.actor);
   if (!combatant) return;
+  const label = useLabel(activity);
+  // Once per turn: stamped whatever the use costs - Stunning Strike costs no pool at
+  // all and would otherwise never reach a write below.
+  if (isOncePerTurn(activity)) {
+    await markOncePerTurn(combatant, oncePerTurnKey(activity.item), { label, uuid: activity.uuid });
+  }
+  // An effect's grant pays for it (Flurry of Blows): one of its free uses, no pool, and
+  // not one of the Extra Attacks either. Asked before the pool on purpose - the strikes
+  // Flurry gives are made after the Attack action, and must not open a new one.
+  const free = freeUseNow(combatant, activity);
+  if (free) {
+    await spendFree(combatant, free.id, activity.item?.identifier, { label, uuid: activity.uuid });
+    return;
+  }
   // Same resolution the gate above made, so what was checked is what gets booked.
   const type = poolForNow(combatant, costOfActivity(activity));
-  const label = useLabel(activity);
   // What this use HANDS OUT (Action Surge). Resolved before the early return below,
   // because a feature that grants an action may well cost nothing itself - and then
   // there is no spend for it to ride along on.
