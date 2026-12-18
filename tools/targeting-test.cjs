@@ -420,6 +420,30 @@ const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.str
     ];
   });
   check("Flurry of Blows: no picker; a buff, Stunning Strike, a heal still ask", kinds, ["none", "pick", "pick", "pick"]);
+  // Beams (the companion's Eldritch Blast): the picker comes back after each beam while
+  // the effect's count says some are left; Escape stops, the next click carries on.
+  await reset({ midi: false });
+  await define("blast", { type: "attack", affects: { type: "creature", count: 1 }, range: { units: "ft", value: 1200 } });
+  await p.evaluate(() => {
+    const act = acts.blast, me = act.actor, use = act.use;
+    act.item = { ...act.item, identifier: "eldritch-blast", flags: { "dnd5e-hud-to-rule-them-all": { repeat: true } } };
+    me.appliedEffects = [];
+    act.use = async (...args) => {
+      const r = await use(...args);
+      const fx = me.appliedEffects[0];
+      if (!fx || fx.flags["dnd5e-hud-to-rule-them-all"].freeUses.left === 0) me.appliedEffects = [{ id: "fx", name: "Eldritch Blast", flags: { "dnd5e-hud-to-rule-them-all": { freeUses: { count: 2, items: ["eldritch-blast"], left: 2 } } } }];
+      else fx.flags["dnd5e-hud-to-rule-them-all"].freeUses.left--;
+      return r;
+    };
+  });
+  const enter = async (pick) => { await click(pick); await p.evaluate(() => press("Enter")); await p.waitForTimeout(80); };
+  await bar("blast"); await enter("gob");
+  check("beams: the picker is back after the first beam", await p.evaluate(aiming), true);
+  await cancel();
+  check("...Escape stops after one beam", (await L()).map(e => e[0]), ["use"]);
+  await bar("blast"); await enter("gob"); await enter("ally");
+  check("...a click carries on: the last two beams, then it stops", [await p.evaluate(() => window.done), (await L()).map(e => e[2])], [true, ["gob", "gob", "ally"]]);
+  await p.evaluate(() => { delete acts.blast.actor.appliedEffects; });
   check('no page errors or warnings', errs, []);
   console.log(fails ? `\n${fails} FAILED` : "\nall passed");
   await b.close(); srv.close();

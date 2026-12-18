@@ -180,8 +180,9 @@ export function effectRestrictions(actor) {
  *     count:  2,                                    // how many, in all
  *     items:  ["unarmed-strike", "hand-of-healing"], // what may take one, by identifier
  *     limits: { "hand-of-healing": 1 },             // optional: at most this many of one item
- *     note:   "Two Unarmed Strikes"                 // optional: what the bar says about it
- *   }
+ *     note:   "Two Unarmed Strikes",                // optional: what the bar says about it
+ *     left:   2                                     // optional: the other module's count;
+ *   }                                               //   see targeting.mjs, repeatsLeft
  *
  * While the effect applies, using one of those items takes one of the free uses
  * instead of a pool: no action, no Extra Attack, nothing. The HUD counts them in
@@ -206,7 +207,10 @@ export function effectFreeUses(actor) {
     }
     out.push({
       id: effect.id, name: effect.name ?? "", img: effect.img ?? null,
-      count, items, limits, note: typeof data.note === "string" ? data.note.trim() : ""
+      count, items, limits, note: typeof data.note === "string" ? data.note.trim() : "",
+      // Beams and rays (the companion's Eldritch Blast, Scorching Ray): the other
+      // module's own count; the picker comes back while it is above 0 (targeting.mjs).
+      left: Number.isFinite(Number(data.left)) && data.left !== null && data.left !== "" ? Math.max(0, Math.floor(Number(data.left))) : null
     });
   }
   return out;
