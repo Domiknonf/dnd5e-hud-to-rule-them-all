@@ -679,8 +679,10 @@ effect ends what is left of it — the effect's lifetime is the other module's b
 
 **Cover in the picker.** A creature behind walls that block movement on every line
 (Midi QoL's own rule for total cover: its "walls block range" check, 17 lines from the
-caster's centre) can't be picked; the wall is pinged and the picker says why. Picking an
-attack's target says its partial cover: the number Midi QoL's cover module gives (Simple
+caster's centre) can't be picked; the wall is pinged and the picker says why. With a cover module set
+in Midi (*Calculate Cover*), that module's total cover decides instead. Hovering an
+attack's possible target shows its partial cover in the picker's label (and picking it
+says it once more), with what stands in the way: the number Midi QoL's cover module gives (Simple
 Cover 5e and the like, set in Midi under *Calculate Cover*), or without one the creatures
 standing on the line. The bonus itself is the cover module's, on every roll. And a use
 Midi QoL calls off right after it started (out of range, total cover) gives back what
