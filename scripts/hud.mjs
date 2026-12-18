@@ -1397,6 +1397,11 @@ export class CombatHUD extends HandlebarsApplicationMixin(ApplicationV2) {
       portraitTooltip: game.i18n.format(`${MODULE_ID}.${rollsDeathSave ? "deathSave" : "openSheet"}`, { name }),
       ac: actor?.system?.attributes?.ac?.value ?? null,
       acTooltip: game.i18n.localize(`${MODULE_ID}.armorClass`),
+      // Heroic Inspiration (2024) - a yes/no on the actor. Shown as a star on the
+      // portrait while it is there, so nobody forgets it before a roll. Spending it is
+      // the Table Automations' business; the bar only shows it.
+      inspiration: actor?.system?.attributes?.inspiration === true,
+      inspirationTooltip: game.i18n.localize(`${MODULE_ID}.inspiration`),
       round: game.combat?.round ?? 0,
       pools,
       spellBar,
