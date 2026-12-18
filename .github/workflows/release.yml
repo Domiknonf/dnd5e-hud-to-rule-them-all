@@ -1,12 +1,22 @@
 name: Release
 
+# Publishes a release (tag vX.Y.Z, module.json, module.zip) by itself when a push to
+# main carries a module.json version that has no tag yet. Pushing a tag vX.Y.Z by hand
+# still works the old way. A version that already has a tag is skipped, so no tag or
+# release is made twice.
 on:
   push:
-    tags:
-      - "v*"
+    branches: [main]
+    paths: [module.json]
+    tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -14,11 +24,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Derive version from tag
+      - name: Decide version
         id: v
-        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="$(jq -r .version module.json)"
+          fi
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Version '$version' is not x.y.z - no release."
+            exit 1
+          fi
+          tag="v$version"
+          skip=false
+          if [ "$GITHUB_REF_TYPE" != "tag" ] && git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            echo "::notice::$tag already exists - nothing to do."
+            skip=true
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
 
-      - name: Stamp module.json
+
+      - if: steps.v.outputs.skip != 'true'
+        name: Stamp module.json
         env:
           VERSION: ${{ steps.v.outputs.version }}
           REPO: ${{ github.repository }}
@@ -31,14 +63,18 @@ jobs:
           ' module.json > module.tmp && mv module.tmp module.json
           cat module.json
 
-      - name: Zip
+      - if: steps.v.outputs.skip != 'true'
+        name: Zip
         run: |
           zip -r module.zip module.json README.md LICENSE scripts templates styles lang assets
 
-      - name: Publish release
+      - if: steps.v.outputs.skip != 'true'
+        name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          name: ${{ github.ref_name }}
+          tag_name: ${{ steps.v.outputs.tag }}
+          name: ${{ steps.v.outputs.tag }}
+          target_commitish: ${{ github.sha }}
           files: |
             module.json
             module.zip
