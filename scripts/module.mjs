@@ -147,6 +147,7 @@ Hooks.on("renderActivityUsageDialog", (app, element) => decorateUsageDialog(app,
  */
 Hooks.on("dnd5e.postUseActivity", async (activity, usageConfig, results) => {
   if (!game.combat?.started) return;
+  booked(activity, results);
   // A GM-run creature is not counted at all (see economy.isTracked), so there is
   // nothing to book. Checked before the combatant lookup because this is also what
   // keeps a monster-heavy encounter from writing a Combatant flag - and re-rendering
@@ -204,6 +205,39 @@ Hooks.on("dnd5e.postUseActivity", async (activity, usageConfig, results) => {
   }
 
   await spend(combatant, type, { label, uuid: activity.uuid, grants });
+});
+
+/**
+ * A use that is called off after dnd5e has run it: Midi QoL checks range and total
+ * cover only once the usage card exists, and when a check fails it gives back what
+ * dnd5e consumed and deletes the card - "target has total cover", with the action
+ * already booked here. So: a usage card deleted within moments of its use gives the
+ * booking back too, if it is still the last thing booked for that creature. A card
+ * deleted by hand later changes nothing.
+ */
+const bookings = new Map();
+const UNDO_WINDOW_MS = 15000;
+
+function booked(activity, results) {
+  const id = results?.message?.id;
+  const combatant = combatantFor(activity.actor);
+  if (!id || !combatant) return;
+  bookings.set(id, { combatant, uuid: activity.uuid, at: Date.now() });
+  for (const [key, b] of bookings) if (Date.now() - b.at > UNDO_WINDOW_MS) bookings.delete(key);
+}
+
+Hooks.on("deleteChatMessage", async (message) => {
+  const entry = bookings.get(message?.id);
+  if (!entry) return;
+  bookings.delete(message.id);
+  if (Date.now() - entry.at > UNDO_WINDOW_MS) return;
+  // The booking may still be on its way: wait for it (this use's own entry, not an
+  // earlier beam of the same spell), at most a few seconds.
+  for (let i = 0; i < 20; i++) {
+    const last = getEconomy(entry.combatant).log?.at(-1);
+    if (last?.uuid === entry.uuid && (last.at ?? 0) >= entry.at) return refund(entry.combatant);
+    await new Promise(r => setTimeout(r, 150));
+  }
 });
 
 /* ------------------------------------------------------------------ */

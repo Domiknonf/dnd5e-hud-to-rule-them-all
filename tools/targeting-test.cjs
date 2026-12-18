@@ -444,6 +444,22 @@ const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.str
   await bar("blast"); await enter("gob"); await enter("ally");
   check("...a click carries on: the last two beams, then it stops", [await p.evaluate(() => window.done), (await L()).map(e => e[2])], [true, ["gob", "gob", "ally"]]);
   await p.evaluate(() => { delete acts.blast.actor.appliedEffects; });
+  // Total cover: a wall that blocks movement between the caster and the goblin. The
+  // picker refuses it the way Midi would and pings the wall; the ally stays pickable.
+  await reset({ midi: false });
+  await p.evaluate(() => {
+    window.CONFIG.Canvas = { polygonBackends: { move: { testCollision: (a, b, o) => {
+      const crosses = (a.x - 250) * (b.x - 250) < 0;
+      return o.mode === "closest" ? (crosses ? { x: 250, y: 50 } : null) : crosses;
+    } } } };
+    canvas.ping = (pt) => log.push(["ping", pt.x]);
+  });
+  await bar("bow"); await click("gob");
+  check("cover: a wall-blocked creature is refused, the wall pinged", [await checked(), await p.evaluate(() => log.filter(e => e[0] === "ping")), (await warns()).some(w => w.startsWith("cover"))], [[], [["ping", 250]], true]);
+  await click("ally");
+  check("...a creature in the open can still be picked", await checked(), ["ally"]);
+  await cancel();
+  await p.evaluate(() => { delete window.CONFIG.Canvas; });
   check('no page errors or warnings', errs, []);
   console.log(fails ? `\n${fails} FAILED` : "\nall passed");
   await b.close(); srv.close();
