@@ -677,6 +677,15 @@ know whether the next use will be a free one (the companion module does, to waiv
 Hand of Healing's Focus Point inside a Flurry of Blows); it never writes it. Ending the
 effect ends what is left of it — the effect's lifetime is the other module's business.
 
+**Cover in the picker.** A creature behind walls that block movement on every line
+(Midi QoL's own rule for total cover: its "walls block range" check, 17 lines from the
+caster's centre) can't be picked; the wall is pinged and the picker says why. Picking an
+attack's target says its partial cover: the number Midi QoL's cover module gives (Simple
+Cover 5e and the like, set in Midi under *Calculate Cover*), or without one the creatures
+standing on the line. The bonus itself is the cover module's, on every roll. And a use
+Midi QoL calls off right after it started (out of range, total cover) gives back what
+the bar booked for it.
+
 **Beams and rays.** An item flagged `flags["dnd5e-hud-to-rule-them-all"].repeat = true`
 (the companion's Eldritch Blast and Scorching Ray: one cast, one beam, one target) keeps
 the target picker coming back after each use from the bar, while a free-use effect for

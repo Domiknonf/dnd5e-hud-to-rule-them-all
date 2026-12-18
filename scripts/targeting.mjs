@@ -356,6 +356,74 @@ export function distanceBetween(a, b) {
   return best;
 }
 
+/* -------------------------------------------- */
+/*  Cover                                        */
+/* -------------------------------------------- */
+
+const midiConfig = () => {
+  if (!game.modules.get("midi-qol")?.active) return null;
+  try { return game.settings.get("midi-qol", "ConfigSettings") ?? null; } catch { return null; }
+};
+
+const moveCollision = (origin, dest, source, mode = "any") =>
+  CONFIG.Canvas?.polygonBackends?.move?.testCollision?.(origin, dest, { source, mode, type: "move" });
+
+/**
+ * Total cover from walls, the way Midi QoL decides it when its "walls block range"
+ * is on: lines from the attacker's centre to 17 points of the target (centre, a
+ * quarter in, the edge), blocked only when a wall that blocks movement stops EVERY
+ * one of them. Without Midi the same rule, since such a target can't be targeted at
+ * all; with Midi's check off, or the activity marked to ignore total cover, never.
+ */
+export function blockedByWalls(activity, caster, target) {
+  if (!caster || !target || caster === target) return false;
+  const midi = midiConfig();
+  if (midi && (midi.optionalRules?.wallsBlockRange ?? "none") === "none") return false;
+  if (activity?.midiProperties?.ignoreFullCover) return false;
+  if (!CONFIG.Canvas?.polygonBackends?.move?.testCollision) return false;
+  const c = target.center;
+  const q = Math.min(target.w, target.h) / 4;
+  const e = Math.min(target.w, target.h) / 2 - 2;
+  const offsets = q > 0 ? [[0, 0], [-q, -q], [-q, q], [q, q], [q, -q], [-q, 0], [q, 0], [0, -q], [0, q],
+    [-e, -e], [-e, e], [e, e], [e, -e], [-e, 0], [e, 0], [0, -e], [0, e]] : [[0, 0]];
+  return offsets.every(([dx, dy]) => moveCollision(caster.center, { x: c.x + dx, y: c.y + dy }, caster.document));
+}
+
+/** Where the wall stands on the line between the centres, for a ping. */
+export function wallPoint(caster, target) {
+  const hit = moveCollision(caster.center, target.center, caster.document, "closest");
+  return hit && typeof hit === "object" && Number.isFinite(hit.x) ? { x: hit.x, y: hit.y } : null;
+}
+
+/** The cover Midi QoL's cover module gives (2, 5, 999), or null when none is set there. */
+function midiCoverBonus(activity, caster, target) {
+  const calc = midiConfig()?.optionalRules?.coverCalculation;
+  const compute = globalThis.MidiQOL?.computeCoverBonus;
+  if (!calc || calc === "none" || calc === "dnd5eStatus" || typeof compute !== "function") return null;
+  try { return Number(compute(caster, target, activity)) || 0; } catch { return null; }
+}
+
+/** Visible creatures whose space the line between the two centres crosses. */
+export function tokensBetween(caster, target) {
+  const a = caster.center, b = target.center;
+  return canvas.tokens.placeables.filter(t => t !== caster && t !== target && t.actor && t.visible
+    && !t.document.hidden && segmentHitsRect(a, b, t.bounds ?? { x: t.x, y: t.y, width: t.w, height: t.h }));
+}
+
+function segmentHitsRect(a, b, r) {
+  // Liang-Barsky, shrunk by a pixel so a line along an edge does not count.
+  const x0 = r.x + 1, x1 = r.x + r.width - 1, y0 = r.y + 1, y1 = r.y + r.height - 1;
+  let t0 = 0, t1 = 1;
+  const dx = b.x - a.x, dy = b.y - a.y;
+  for (const [p, q] of [[-dx, a.x - x0], [dx, x1 - a.x], [-dy, a.y - y0], [dy, y1 - a.y]]) {
+    if (p === 0) { if (q < 0) return false; continue; }
+    const t = q / p;
+    if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; }
+    else { if (t < t0) return false; if (t < t1) t1 = t; }
+  }
+  return t0 <= t1;
+}
+
 /**
  * Whether a token stands for a creature with the Invisible condition. Such a creature
  * is not offered to aim at (nor lit up) - except the caster itself, who still knows
@@ -706,6 +774,7 @@ class AimSession {
     if (this.isOutOfRange(entry) && !this.plan.soft) return R("range", {
       distance: round(entry.distance), range: round(this.plan.range), units: this.units
     });
+    if (adding && token !== this.caster && blockedByWalls(this.activity, this.caster, token)) return R("cover");
     if (adding && this.limit && this.limit > 1 && !this.selected.has(token.id) && this.selected.size >= this.limit) {
       return R("full", { max: this.limit });
     }
@@ -725,8 +794,12 @@ class AimSession {
     const why = this.refusal(token);
     if (why) {
       ui.notifications.warn(why);
+      // Total cover: show where the wall is.
+      const wall = this.caster && wallPoint(this.caster, token);
+      if (wall) canvas.ping?.(wall);
       return this.sync();
     }
+    this.sayCover(token);
     // One target: a click on another creature moves the aim there.
     if (this.limit === 1) this.selected.clear();
     this.selected.add(token.id);
@@ -735,6 +808,22 @@ class AimSession {
       ui.notifications.info(game.i18n.format(`${MODULE_ID}.targets.refuse.touch`, { name: token.document.name }));
     }
     this.sync();
+  }
+
+  /**
+   * Partial cover, said once when a creature is picked: the cover module's number
+   * through Midi QoL when one is set there (what the attack will really use), else
+   * the creatures standing on the line (each gives at least Half Cover, PHB 2024).
+   */
+  sayCover(token) {
+    if (!this.caster || token === this.caster || !this.activity?.attack) return;
+    const name = token.document?.name ?? token.name ?? "";
+    const F = (key, data = {}) => game.i18n.format(`${MODULE_ID}.targets.cover.${key}`, { name, ...data });
+    const bonus = midiCoverBonus(this.activity, this.caster, token);
+    if (bonus === 2 || bonus === 5) return ui.notifications.info(F(bonus === 5 ? "threeQuarters" : "half"));
+    if (bonus !== null) return;
+    const between = tokensBetween(this.caster, token);
+    if (between.length) ui.notifications.info(F("creature", { by: between.map(t => t.document?.name ?? t.name).join(", ") }));
   }
 
   /** Put the choice on the canvas (the reticles) and in the label. */
