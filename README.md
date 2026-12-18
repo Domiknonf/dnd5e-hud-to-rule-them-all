@@ -677,6 +677,13 @@ know whether the next use will be a free one (the companion module does, to waiv
 Hand of Healing's Focus Point inside a Flurry of Blows); it never writes it. Ending the
 effect ends what is left of it — the effect's lifetime is the other module's business.
 
+**Beams and rays.** An item flagged `flags["dnd5e-hud-to-rule-them-all"].repeat = true`
+(the companion's Eldritch Blast and Scorching Ray: one cast, one beam, one target) keeps
+the target picker coming back after each use from the bar, while a free-use effect for
+it says some are `left` (`freeUses.left`, the other module's own count; the bar counts
+nothing outside combat). Under Midi QoL the picker waits until the roll is over,
+questions on the hit included. Escape stops; a click on the slot carries on from there.
+
 ## Development
 
 No build step. Plain ESM, Handlebars and CSS, loaded directly by Foundry.

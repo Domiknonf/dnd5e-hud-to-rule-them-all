@@ -1,4 +1,5 @@
 import { MODULE_ID } from "./const.mjs";
+import { effectFreeUses } from "./economy.mjs";
 import { applyToTargets, usageLevel } from "./effects.mjs";
 import { entryConfig, entryKey } from "./config.mjs";
 import { cleanTargetRule, editTargetRule } from "./targeting-config.mjs";
@@ -1214,12 +1215,54 @@ export async function useFromBar(doc, event) {
   const activity = await resolveActivity(doc, event);
   if (activity === undefined) return doc.use({ event });
   if (!activity) return;
-  const plan = await beforeUse(activity, event);
+  let plan = await beforeUse(activity, event);
   if (plan === false) return;
-  armAttackMode(activity);
-  const results = await useAimed(activity, { event });
-  await afterUse(activity, plan, results);
+  let results;
+  // Beams and rays: one use per target, and the picker comes back for the next one
+  // until none is left or Escape. A click on the slot later picks up from there.
+  for (;;) {
+    armAttackMode(activity);
+    const done = repeats(activity) ? rollFinished(activity) : null;
+    results = await useAimed(activity, { event });
+    await afterUse(activity, plan, results);
+    if (!results || plan.kind !== "pick" || event?.shiftKey || !repeats(activity)) break;
+    await done;
+    if (!repeatsLeft(activity)) break;
+    plan = await beforeUse(activity, null);
+    if (plan === false) break;
+  }
   return results;
+}
+
+/**
+ * Beams and rays: an item flagged `flags[HUD].repeat` (the companion module's Eldritch
+ * Blast and Scorching Ray) is aimed again after each use while an effect's free uses
+ * for it say some are `left` - the other module's own count, not the bar's: the bar
+ * counts nothing outside combat or for an untracked creature.
+ */
+const repeats = (activity) => activity?.item?.flags?.[MODULE_ID]?.repeat === true;
+
+export function repeatsLeft(activity) {
+  const identifier = activity?.item?.identifier;
+  if (!identifier) return false;
+  return effectFreeUses(activity.actor).some(g => g.items.includes(identifier) && (g.left ?? 0) > 0);
+}
+
+/**
+ * Resolves once the use is really over. Under Midi QoL that is its RollComplete for
+ * this item - Midi awaits each listener in turn, so one registered now runs after the
+ * questions other modules ask there (Repelling Blast's push). Without Midi, at once.
+ */
+function rollFinished(activity, timeout = 60000) {
+  if (!game.modules.get("midi-qol")?.active) return Promise.resolve();
+  return new Promise(resolve => {
+    let id = null;
+    const end = () => { Hooks.off("midi-qol.RollComplete", id); clearTimeout(timer); resolve(); };
+    const timer = setTimeout(end, timeout);
+    id = Hooks.on("midi-qol.RollComplete", (workflow) => {
+      if (workflow?.item?.id === activity.item?.id && workflow?.actor?.id === activity.actor?.id) end();
+    });
+  });
 }
 
 /**
