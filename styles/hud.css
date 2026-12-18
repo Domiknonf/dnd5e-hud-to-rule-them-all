@@ -2266,6 +2266,7 @@
   #hudtra-aim .hudtra-aim-note:empty { display: none; }
   #hudtra-aim.refused { border-color: #c0392b; }
   #hudtra-aim.refused .hudtra-aim-note { color: #ff8a7a; font-style: normal; opacity: 1; }
+  #hudtra-aim.cover .hudtra-aim-note { color: #f0c060; font-style: normal; opacity: 1; }
   #hudtra-aim .hudtra-aim-keys { margin-top: 0.1rem; font-size: 0.8em; opacity: 0.6; }
   /* Foundry sets the canvas cursor inline, so only !important gets the crosshair in. */
   body.hudtra-aiming #board { cursor: crosshair !important; }

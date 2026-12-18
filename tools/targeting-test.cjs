@@ -460,6 +460,25 @@ const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.str
   check("...a creature in the open can still be picked", await checked(), ["ally"]);
   await cancel();
   await p.evaluate(() => { delete window.CONFIG.Canvas; });
+  // Partial cover: the cover module's number through Midi, shown on hover in the label
+  // (and once on the pick); a creature on the line is named as the cause.
+  await reset({ midi: true });
+  await p.evaluate(() => {
+    const get = game.settings.get;
+    game.settings.get = (m, k) => m === "midi-qol" && k === "ConfigSettings"
+      ? { optionalRules: { coverCalculation: "simplecover5e", wallsBlockRange: "simplecover5e" } } : get(m, k);
+    window.MidiQOL = { computeCoverBonus: (a, t) => t.id === "gob" ? 5 : t.id === "orc" ? 999 : 0 };
+    acts.bow.attack = {};
+    toks.forEach((t, i) => { t.x = t.center.x - 50; t.y = 0; t.w = 100; t.h = 100; });
+    window.restoreGet = get;
+  });
+  await bar("bow");
+  await p.evaluate(() => canvasHover("gob", true));
+  check("cover: hovering shows the module's cover and who is in the way", await note(), 'note{"name":"gob","cover":"threeQuarters","by":"ally"}');
+  await p.evaluate(() => { canvasHover("gob", false); canvasHover("orc", true); });
+  check("...total cover from the module: refused on hover", (await note()).startsWith("cover"), true);
+  await cancel();
+  await p.evaluate(() => { game.settings.get = restoreGet; delete window.MidiQOL; delete acts.bow.attack; });
   check('no page errors or warnings', errs, []);
   console.log(fails ? `\n${fails} FAILED` : "\nall passed");
   await b.close(); srv.close();

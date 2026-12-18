@@ -380,6 +380,9 @@ export function blockedByWalls(activity, caster, target) {
   const midi = midiConfig();
   if (midi && (midi.optionalRules?.wallsBlockRange ?? "none") === "none") return false;
   if (activity?.midiProperties?.ignoreFullCover) return false;
+  // A cover module set in Midi decides total cover too (Simple Cover's line check).
+  const module = midiCoverBonus(activity, caster, target);
+  if (module !== null) return module >= 999;
   if (!CONFIG.Canvas?.polygonBackends?.move?.testCollision) return false;
   const c = target.center;
   const q = Math.min(target.w, target.h) / 4;
@@ -407,11 +410,12 @@ function midiCoverBonus(activity, caster, target) {
 export function tokensBetween(caster, target) {
   const a = caster.center, b = target.center;
   return canvas.tokens.placeables.filter(t => t !== caster && t !== target && t.actor && t.visible
-    && !t.document.hidden && segmentHitsRect(a, b, t.bounds ?? { x: t.x, y: t.y, width: t.w, height: t.h }));
+    && !t.document.hidden && segmentHitsRect(a, b, Number.isFinite(t.bounds?.width) ? t.bounds : { x: t.x, y: t.y, width: t.w, height: t.h }));
 }
 
 function segmentHitsRect(a, b, r) {
   // Liang-Barsky, shrunk by a pixel so a line along an edge does not count.
+  if (![r?.x, r?.y, r?.width, r?.height].every(Number.isFinite)) return false;
   const x0 = r.x + 1, x1 = r.x + r.width - 1, y0 = r.y + 1, y1 = r.y + r.height - 1;
   let t0 = 0, t1 = 1;
   const dx = b.x - a.x, dy = b.y - a.y;
@@ -811,19 +815,35 @@ class AimSession {
   }
 
   /**
-   * Partial cover, said once when a creature is picked: the cover module's number
-   * through Midi QoL when one is set there (what the attack will really use), else
-   * the creatures standing on the line (each gives at least Half Cover, PHB 2024).
+   * Partial cover of an attack's target, as one line: "Goblin: Half Cover (+2 AC) -
+   * Orc in the way". The number is the cover module's through Midi QoL when one is
+   * set there (what the roll will use); without one, a creature on the line gives
+   * Half Cover (PHB 2024). Worked out once per token while aiming - nothing moves.
    */
-  sayCover(token) {
-    if (!this.caster || token === this.caster || !this.activity?.attack) return;
-    const name = token.document?.name ?? token.name ?? "";
-    const F = (key, data = {}) => game.i18n.format(`${MODULE_ID}.targets.cover.${key}`, { name, ...data });
-    const bonus = midiCoverBonus(this.activity, this.caster, token);
-    if (bonus === 2 || bonus === 5) return ui.notifications.info(F(bonus === 5 ? "threeQuarters" : "half"));
-    if (bonus !== null) return;
+  coverNote(token) {
+    if (!this.caster || token === this.caster || !this.activity?.attack) return null;
+    this.covers ??= new Map();
+    if (this.covers.has(token.id)) return this.covers.get(token.id);
     const between = tokensBetween(this.caster, token);
-    if (between.length) ui.notifications.info(F("creature", { by: between.map(t => t.document?.name ?? t.name).join(", ") }));
+    let bonus = midiCoverBonus(this.activity, this.caster, token);
+    if (bonus === null) bonus = between.length ? 2 : 0;
+    let note = null;
+    if (bonus === 2 || bonus === 5) {
+      const by = [...between.map(t => t.document?.name ?? t.name)];
+      if (wallPoint(this.caster, token)) by.push(game.i18n.localize(`${MODULE_ID}.targets.cover.wall`));
+      note = game.i18n.format(`${MODULE_ID}.targets.cover.${by.length ? "note" : "noteBare"}`, {
+        name: token.document?.name ?? token.name ?? "",
+        cover: game.i18n.localize(`${MODULE_ID}.targets.cover.${bonus === 5 ? "threeQuarters" : "half"}`),
+        by: by.join(", ")
+      });
+    }
+    this.covers.set(token.id, note);
+    return note;
+  }
+
+  sayCover(token) {
+    const note = this.coverNote(token);
+    if (note) ui.notifications.info(note);
   }
 
   /** Put the choice on the canvas (the reticles) and in the label. */
@@ -1070,8 +1090,10 @@ class AimSession {
     const upcast = this.plan.maxCount && this.plan.count && this.plan.maxCount !== this.plan.count
       ? F("upcast", { base: this.plan.count }) : "";
     const note = el.querySelector(".hudtra-aim-note");
-    note.textContent = why ?? (this.byId.size ? upcast : F("none", {}));
+    const cover = !why && token ? this.coverNote(token) : null;
+    note.textContent = why ?? cover ?? (this.byId.size ? upcast : F("none", {}));
     el.classList.toggle("refused", !!why);
+    el.classList.toggle("cover", !!cover);
     el.classList.toggle("full", !!this.limit && this.selected.size >= this.limit);
   }
 
