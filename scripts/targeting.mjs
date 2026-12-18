@@ -828,7 +828,18 @@ class AimSession {
     let bonus = midiCoverBonus(this.activity, this.caster, token);
     if (bonus === null) bonus = between.length ? 2 : 0;
     let note = null;
-    if (bonus === 2 || bonus === 5) {
+    // Cover the attack ignores (Spell Sniper and the like): said, so a missing bonus
+    // does not look like a broken calculation.
+    const raw = bonus === 0 ? midiCoverBonus(undefined, this.caster, token) : null;
+    if (raw === 2 || raw === 5) {
+      const by = this.caster.actor?.items?.find(i => /sniper/i.test(i.name))?.name
+        ?? game.i18n.localize(`${MODULE_ID}.targets.cover.feature`);
+      note = game.i18n.format(`${MODULE_ID}.targets.cover.ignored`, {
+        name: token.document?.name ?? token.name ?? "",
+        cover: game.i18n.localize(`${MODULE_ID}.targets.cover.${raw === 5 ? "threeQuarters" : "half"}`),
+        by
+      });
+    } else if (bonus === 2 || bonus === 5) {
       const by = [...between.map(t => t.document?.name ?? t.name)];
       if (wallPoint(this.caster, token)) by.push(game.i18n.localize(`${MODULE_ID}.targets.cover.wall`));
       note = game.i18n.format(`${MODULE_ID}.targets.cover.${by.length ? "note" : "noteBare"}`, {

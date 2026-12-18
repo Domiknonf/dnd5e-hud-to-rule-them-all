@@ -167,6 +167,8 @@
   "dnd5e-hud-to-rule-them-all.targets.cover.wall": "wall",
   "dnd5e-hud-to-rule-them-all.targets.cover.note": "{name}: {cover} - {by} in the way",
   "dnd5e-hud-to-rule-them-all.targets.cover.noteBare": "{name}: {cover}",
+  "dnd5e-hud-to-rule-them-all.targets.cover.ignored": "{name}: {cover} - ignored ({by})",
+  "dnd5e-hud-to-rule-them-all.targets.cover.feature": "this attack ignores it",
   "dnd5e-hud-to-rule-them-all.targets.refuse.touch": "{name} is beyond touch — reach or size may still allow it.",
   "dnd5e-hud-to-rule-them-all.targets.overcount": "{name}: {count} creatures targeted, but a level {level} casting affects only {allowed}.",
   "dnd5e-hud-to-rule-them-all.settings.materialGold.name": "Pay costly material components in gold",

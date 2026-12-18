@@ -684,7 +684,9 @@ in Midi (*Calculate Cover*), that module's total cover decides instead. Hovering
 attack's possible target shows its partial cover in the picker's label (and picking it
 says it once more), with what stands in the way: the number Midi QoL's cover module gives (Simple
 Cover 5e and the like, set in Midi under *Calculate Cover*), or without one the creatures
-standing on the line. The bonus itself is the cover module's, on every roll. And a use
+standing on the line. Cover the attack ignores (the module gives none with the activity,
+some without it, e.g. Spell Sniper) is shown as ignored, with the feat's name. The bonus
+itself is the cover module's, on every roll. And a use
 Midi QoL calls off right after it started (out of range, total cover) gives back what
 the bar booked for it.
 

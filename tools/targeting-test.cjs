@@ -478,6 +478,17 @@ const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.str
   await p.evaluate(() => { canvasHover("gob", false); canvasHover("orc", true); });
   check("...total cover from the module: refused on hover", (await note()).startsWith("cover"), true);
   await cancel();
+  // Cover the attack ignores (Spell Sniper): the module gives 0 with the activity,
+  // 2 without it - said, so the missing bonus does not look broken.
+  await p.evaluate(() => {
+    MidiQOL.computeCoverBonus = (a, t, act) => t.id === "gob" ? (act ? 0 : 2) : 0;
+    toks[0].actor.items = [{ name: "Spell Sniper" }];
+  });
+  await bar("bow");
+  await p.evaluate(() => canvasHover("gob", true));
+  check("...ignored cover is named with the feat", await note(), 'ignored{"name":"gob","cover":"half","by":"Spell Sniper"}');
+  await cancel();
+  await p.evaluate(() => { delete toks[0].actor.items; });
   await p.evaluate(() => { game.settings.get = restoreGet; delete window.MidiQOL; delete acts.bow.attack; });
   check('no page errors or warnings', errs, []);
   console.log(fails ? `\n${fails} FAILED` : "\nall passed");
