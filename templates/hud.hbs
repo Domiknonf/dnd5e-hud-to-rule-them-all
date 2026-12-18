@@ -85,6 +85,11 @@
         <img class="hudtra-portrait" src="{{img}}" alt="{{name}}">
         {{#if isDying}}<i class="hudtra-skull fa-solid fa-skull"></i>{{/if}}
       </button>
+      {{!-- Heroic Inspiration: a gold star on the rim, top left, while the creature
+           has it. Display only. --}}
+      {{#if inspiration}}
+      <span class="hudtra-inspiration" data-tooltip-text="{{inspirationTooltip}}"><i class="fa-solid fa-star"></i></span>
+      {{/if}}
       {{!-- Shape-shifted (Wild Shape, Polymorph): the way back, on the picture that
            shows the form. A sibling of the portrait button, never inside it. --}}
       {{#if revert}}

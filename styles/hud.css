@@ -476,6 +476,37 @@
     color: var(--hudtra-danger);
   }
 
+  /* Heroic Inspiration: a gold star on the portrait's rim, top left, with a glow -
+     it should be impossible to miss, because it is spent right after a roll or never.
+     Over the ring and outside the portrait's round clip, like the paw below. */
+  #hud-to-rule-them-all .hudtra-inspiration {
+    --hudtra-inspiration: #facc15;
+    position: absolute;
+    left: -0.25em;
+    top: -0.25em;
+    width: calc(var(--hudtra-portrait) * 0.4);
+    height: calc(var(--hudtra-portrait) * 0.4);
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--hudtra-inspiration);
+    border-radius: 50%;
+    background: var(--hudtra-bg);
+    color: var(--hudtra-inspiration);
+    font-size: calc(var(--hudtra-portrait) * 0.2);
+    box-shadow: 0 0 0.6em color-mix(in srgb, var(--hudtra-inspiration) 60%, transparent);
+    pointer-events: auto;
+    z-index: 1;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #hud-to-rule-them-all .hudtra-inspiration {
+      animation: hudtra-inspiration-glow 2.8s ease-in-out infinite;
+    }
+  }
+  @keyframes hudtra-inspiration-glow {
+    0%, 100% { box-shadow: 0 0 0.45em color-mix(in srgb, #facc15 45%, transparent); }
+    50%      { box-shadow: 0 0 0.95em color-mix(in srgb, #facc15 80%, transparent); }
+  }
+
   /* Shape-shifted: the way back, a paw on the portrait's rim - in the bonus action's
      colour, because leaving Wild Shape is one. Sits over the ring, outside the round
      clip of the portrait button, so it is never cut in half. */

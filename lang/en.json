@@ -6,6 +6,7 @@
   "dnd5e-hud-to-rule-them-all.tempHp": "Temporary hit points: {value}",
   "dnd5e-hud-to-rule-them-all.openSheet": "{name} — open the character sheet",
   "dnd5e-hud-to-rule-them-all.armorClass": "Armor class",
+  "dnd5e-hud-to-rule-them-all.inspiration": "Heroic Inspiration",
   "dnd5e-hud-to-rule-them-all.deathSave": "{name} — roll a death saving throw",
   "dnd5e-hud-to-rule-them-all.pool.action": "Action",
   "dnd5e-hud-to-rule-them-all.pool.bonus": "Bonus Action",
