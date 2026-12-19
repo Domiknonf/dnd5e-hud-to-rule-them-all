@@ -6,7 +6,7 @@ import {
 } from "./const.mjs";
 import { entryConfig, entryRules, ruleFor, entryKey } from "./config.mjs";
 import { materialCost } from "./materials.mjs";
-import { modeBadge, modeRange } from "./attack-modes.mjs";
+import { leavesTheHand, modeBadge, modeRange } from "./attack-modes.mjs";
 import { artFor } from "./img-fallback.mjs";
 
 /**
@@ -369,7 +369,7 @@ function modeRangeLabel(item, mode) {
   const range = item?.system?.range;
   if (!range) return "";
   const units = CONFIG.DND5E?.movementUnits?.[range.units]?.abbreviation ?? range.units ?? "";
-  if (mode.startsWith("thrown") || mode === "ranged") {
+  if (leavesTheHand(item, mode)) {
     const { value, long } = range;
     if (!value) return "";
     return `${long && long !== value ? `${value}/${long}` : value} ${units}`.trim();
