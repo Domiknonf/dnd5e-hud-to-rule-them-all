@@ -107,6 +107,13 @@ window.mkAct = (id, o) => {
     range: o.range ?? { units: "touch" }, target: { affects: o.affects ?? {}, template: o.template ?? {} },
     effects: o.effects ? [{ effect }] : [], applicableEffects: o.effects ? [effect] : [],
     item: { id: "i", name: o.name ?? id, system: { level: 1 } }, actor, canUse: true };
+  // A weapon with dnd5e's attack modes (attack-modes.mjs): o.weapon is its system data.
+  if (o.weapon) {
+    act.rollAttack = async () => {};
+    act.attack = { type: { value: o.weapon.attackType } };
+    act.item = { id: "i", name: o.name ?? id, type: "weapon",
+      system: { ...o.weapon, properties: new Set(o.weapon.properties ?? []), activities: [act] } };
+  }
   // dnd5e 6: applicableEffects are profiles, the documents come from getApplicableEffects,
   // and the usage card is a ChatMessage.
   if (o.dnd6) {

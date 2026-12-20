@@ -132,17 +132,41 @@ export async function cycleMode(item, step = 1) {
 
 /**
  * How far a weapon reaches in one mode, in its own units: the reach while it stays
- * in the hand, the long throwing range once it leaves it (the far end, attacked at
+ * in the hand, the long range once it leaves it (thrown, or shot - leavesTheHand) (the far end, attacked at
  * disadvantage - still a legal target). Null when the weapon says nothing usable.
  */
 export function modeRange(item, mode) {
   const range = item?.system?.range;
   if (!range || !mode) return null;
-  if (mode.startsWith("thrown") || mode === "ranged") {
+  if (leavesTheHand(item, mode)) {
     const value = Number(range.long) || Number(range.value);
     return value > 0 ? { value, units: range.units } : null;
   }
   return { value: Number(range.reach) || 5, units: range.units };
+}
+
+/**
+ * Whether an attack in this mode flies: a thrown mode, dnd5e's "ranged" mode, or any
+ * mode of a ranged weapon. dnd5e offers a hand crossbow "One-Handed" and "Offhand"
+ * (it is Light), and a crossbow without the Two-Handed property "One-Handed" - those
+ * name the hand, not a melee swing, and the bolt still flies its full range. Reading
+ * them as melee gave every such crossbow a 5 ft range (live, Orvex, 2026-12-19).
+ * The weapon type says ranged for simple/martial ranged weapons; an NPC's weapon
+ * (type natural or none) is ranged when its attack activity or ammunition says so.
+ */
+export function leavesTheHand(item, mode) {
+  if (!mode) return false;
+  if (mode.startsWith("thrown") || mode === "ranged") return true;
+  return isRangedWeapon(item);
+}
+
+export function isRangedWeapon(item) {
+  const system = item?.system;
+  if (!system) return false;
+  if (system.attackType === "ranged") return true;
+  if (system.attackType === "melee") return false;
+  if (system.properties?.has?.("amm")) return true;
+  return [...(system.activities ?? [])].some(a => isAttack(a) && a.attack?.type?.value === "ranged");
 }
 
 /** The next attack roll of this item uses `mode` (see applyArmedMode). */

@@ -276,6 +276,20 @@ const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.str
   await click("orc");
   check(`[override] range No limit: the orc at 100 ft is fine`, await checked(), ["orc"]);
   await cancel();
+  // dnd5e offers a hand crossbow "One-Handed" and "Offhand" (Light): those name the
+  // hand, the bolt still flies. Read as melee they gave it 5 ft (live, 2026-12-19).
+  const xbow = { attackType: "ranged", properties: ["lgt", "amm", "lod"], range: { value: 30, long: 120, units: "ft" },
+    attackModes: [{ value: "oneHanded" }, { value: "offhand" }] };
+  await define("handXbow", { type: "attack", affects: { type: "creature", count: 1 }, range: { units: "ft", value: 120 }, weapon: xbow });
+  await reset({}); await bar("handXbow"); await click("orc");
+  check(`[modes] hand crossbow, One-Handed: the orc at 100 ft is in range`, [await checked(), await warns()], [["orc"], []]);
+  await cancel();
+  const dagger = { attackType: "melee", properties: ["lgt", "thr", "fin"], range: { value: 20, long: 60, reach: 5, units: "ft" },
+    attackModes: [{ value: "oneHanded" }, { value: "offhand" }, { value: "thrown" }] };
+  await define("dagger", { type: "attack", affects: { type: "creature", count: 1 }, range: { units: "ft", value: 60 }, weapon: dagger });
+  await reset({}); await bar("dagger"); await click("gob");
+  check(`[modes] dagger in the hand: gob at 15 ft refused`, [await checked(), await warns()], [[], ["range"]]);
+  await cancel();
   await reset({}); await setRule("pfeg", { filter: "enemy" }); await bar("pfeg");
   await click("ally");
   check(`[override] who Enemies: an ally is refused`, [await checked(), await warns()], [[], ["enemy"]]);
